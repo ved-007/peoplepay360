@@ -11,6 +11,7 @@
     "build": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build",
     "start": "node --env-file-if-exists=.env server/main.ts",
     "test": "node --test tests/*.test.ts",
+    "stage:portfolio": "npm run build && node scripts/stage.mjs",
     "test:hosted": "node tests/private-host.ts",
     "test:a11y": "node tests/accessibility.ts",
     "smoke": "node tests/browser.ts",
@@ -20,6 +21,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@gsap/react": "^2.1.2",
+    "@vercel/blob": "2.4.0",
     "decimal.js": "^10.6.0",
     "express": "^5.1.0",
     "gsap": "^3.13.0",

@@ -3,9 +3,10 @@ dist/
 data/
 tmp/
 .codex-attachments/
-.env
-.env.*
+.env*
 *.db*
 *.eml
 *.log
 test-results/
+
+.vercel/

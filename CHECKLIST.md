@@ -32,7 +32,10 @@ Updated 16 December 2026. The first three sections cover the confirmed defects a
 - [x] Hosted sign-in has no demo picker or shared credentials. Password rotation, inactivity expiry, administrator recovery and session revocation are covered by tests.
 - [x] Hosted email stays local even if SMTP settings are present. Tests use a temporary HTTPS reverse proxy and fictional data.
 - [x] Backup and restore drill checks database consistency, local attachments, session clearing and corruption rejection.
-- [ ] Select and authorize a private host, configure TLS, restrict ingress, attach persistent storage and schedule monitored off-host backups. [Operations guide](DEPLOY.md)
+- [x] Deploy the private portfolio on Vercel Hobby with HTTPS and Vercel Authentication on all deployments. Anonymous production and deployment requests redirect to sign-in.
+- [x] Persist the fictional SQLite workspace and local-only outbox in a private Blob store. Verified stale write rejection, login across requests, dashboard data, PDF download and logout on the live site.
+- [x] Schedule a daily 03:15 UTC backup to seven rotating private objects outside the function filesystem. Triggered the protected backup route manually and verified the restored copy. The authenticated health endpoint reports backup age. The first unattended invocation remains to be observed.
+- [x] Configure a separate daily anonymous perimeter check in GitHub Actions. [Operations guide](DEPLOY.md)
 
 ## 4. Optional extensions for real-world use
 
@@ -51,4 +54,4 @@ These are outside the required local demo. Prioritize them according to the inte
 - [x] Two-step pay-run creation, duplicate protection, ordered fixed, percentage and formula rules, validation, paid history and printable PDFs.
 - [x] Dashboard filters, charts, department CSV export, local email generation, [setup instructions and roadmap](README.md).
 
-**Verification.** All 27 tests, TypeScript, the production build and four browser suites passed locally, including the private HTTPS workflow. The [priority browser suite](tests/priority-browser.ts) checks CSV reconciliation, duplicate links, draft changes, split salary and leave, role-based attendance, overdue check-outs and mobile layout. Test writes used isolated databases. An earlier read-only check reconciled all 136 existing paid slips over six runs against department totals. Email tests used a local SMTP inbox only.
+**Verification.** All 28 tests, TypeScript, the production build and four browser suites passed locally, including the private HTTPS workflow. The [priority browser suite](tests/priority-browser.ts) checks CSV reconciliation, duplicate links, draft changes, split salary and leave, role-based attendance, overdue check-outs and mobile layout. Test writes used isolated databases. An earlier read-only check reconciled all 136 existing paid slips over six runs against department totals. Email tests used a local SMTP inbox only.

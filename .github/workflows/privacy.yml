@@ -1,0 +1,20 @@
+name: Private portfolio perimeter
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 6 * * *'
+permissions: {}
+jobs:
+  private:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Require Vercel sign-in before any anonymous content
+        run: |
+          for path in / /api/config /api/state /api/healthz; do
+            redirect=$(curl -sS -o /dev/null --max-time 15 --retry 2 -w '%{redirect_url}' "https://peoplepay360-one.vercel.app$path")
+            case "$redirect" in
+              https://vercel.com/sso-api*) echo "Protected $path" ;;
+              *) echo "::error::Unexpected anonymous response for $path"; exit 1 ;;
+            esac
+          done

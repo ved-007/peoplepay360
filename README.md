@@ -1,8 +1,12 @@
 # PeoplePay360
 
-A local HR and payroll application for a fictional Indian company. React and TypeScript provide the interface, Express handles requests, and Node's SQLite driver stores records. All five roles use the same server. This build is designed for a hackathon demonstration with synthetic data.
+A private HR and payroll portfolio application for a fictional Indian company. React and TypeScript provide the interface, Express handles requests, and Node's SQLite driver stores records. All five roles use the same server. This build is designed for a hackathon demonstration with synthetic data.
 
 [Engineering walkthrough and interview guide](EXPLAINER.md) · [Deployment guide](DEPLOY.md) · [Five-minute walkthrough](DEMO.md) · [Design decisions](DESIGN.md)
+
+## Hosted portfolio
+
+[Open the private deployment](https://peoplepay360-one.vercel.app) with your authorized Vercel account. The sample credentials below work only on localhost. See the [release instructions](DEPLOY.md) for the private storage and backup setup.
 
 ## Run locally
 

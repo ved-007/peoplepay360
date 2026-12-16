@@ -1,4 +1,24 @@
-# Deploying a private PeoplePay360 demo
+# Private portfolio deployment
+
+[Production](https://peoplepay360-one.vercel.app) runs on the Student Hobby team. Sign in to Vercel with an authorized account, then use your individual PeoplePay360 credentials. Change the initial password after first sign-in. Do not publish credentials or create public share links. Only fictional data is appropriate.
+
+## Vercel release
+
+The production release uses a standalone Node 24 function with a prebuilt Vite frontend. The normal Docker instructions below are an alternative. A direct deployment of the repository root will not configure the function.
+
+1. Link the checkout with `vercel link --project peoplepay360 --scope student-56a3`. Keep Vercel Authentication set to All Deployments. The production environment needs PUBLIC_ORIGIN set to the exact HTTPS production alias, the attached private BLOB_READ_WRITE_TOKEN and a sensitive random CRON_SECRET.
+2. Run `npm ci`, `npm test`, `npm run stage:portfolio`, `npm run smoke`, `npm run test:priority`, `npm run test:a11y` and `npm run test:hosted`. Staging copies only the built client, bundled server and package metadata to .vercel/portfolio.
+3. Deploy manually with `vercel deploy --cwd .vercel/portfolio --scope student-56a3 --prod`. Verify anonymous requests redirect, then sign in and check the dashboard and a PDF. GitHub pushes run checks, not automatic releases.
+
+## Storage and monitoring
+
+Each function invocation opens a unique temporary copy of private/workspace-v1.gz. A write must match the existing object ETag before success is returned. If another session changed it first, reload and retry. This pattern targets a small, low-traffic demo. Snapshots are capped at 12 MB compressed and 64 MB expanded on read. Monitor usage on the Vercel dashboard. The free plan has usage limits. Outbox messages are included in the private snapshot and never sent externally.
+
+The daily Vercel cron runs at 03:15 UTC. It strips sessions, stores a snapshot under recovery/day-0.gz through day-6.gz, reopens it and checks integrity. Inspect the Vercel cron logs and authenticated /api/healthz endpoint, which returns 503 for backups older than 36 hours. The GitHub privacy workflow checks the anonymous sign-in redirects independently. Backups share the private store's account and failure domain. They do not protect against deletion of the entire store. For independent retention, download an approved recovery snapshot into protected storage.
+
+To rehearse recovery, download a recovery object through the private store dashboard. Use the unpack helper in server/snapshot.ts from an isolated Node process to inspect the database and outbox. Copy the files to a new empty directory before closing the helper and run the private container against that directory. Keep the live object untouched until a restore is explicitly approved. To roll back code, promote a known good deployment that supports the same snapshot format.
+
+## Alternative persistent container deployment
 
 Use a single Node 24 instance and persistent local storage. The project includes a multi-stage Dockerfile. This configuration is for a private demonstration with fictional records. Keep the app behind a trusted HTTPS reverse proxy and block direct public access to the backend.
 
