@@ -6,7 +6,8 @@ import { format, type Slip, type Run } from '../shared/model.ts'
 import type { Store } from './store.ts'
 import { check } from './payroll.ts'
 
-export const mode = process.env.SMTP_HOST ? 'SMTP' : 'Local outbox'
+export const mode =
+  process.env.NODE_ENV !== 'production' && process.env.SMTP_HOST ? 'SMTP' : 'Local outbox'
 export function pdf(run: Run, p: Slip) {
   return new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 44, info: { Title: 'Payslip ' + run.name } })

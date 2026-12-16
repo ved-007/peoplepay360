@@ -3,7 +3,6 @@ import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import {
   Plus,
-  CalendarDays,
   ArrowUpRight,
   FileText,
   Wallet,
@@ -32,6 +31,7 @@ import {
   type RecordOf,
 } from '../shared/model'
 import { Badge, Person, Title, Table, link, money, useApp, go } from './ui'
+import { MonthPicker } from './MonthPicker'
 import { Coast } from './Coast'
 import { averagePerEmployee, attendanceReport, duplicateRuns } from '../shared/reporting'
 
@@ -345,21 +345,7 @@ export function Dashboard() {
                   : 'Welcome, ' + self.name.split(' ')[0]
         }
       >
-        <label className="month">
-          <CalendarDays />
-          {monthName(start)}
-          <input
-            type="month"
-            aria-label="Reporting period"
-            min="1900-01"
-            max="2199-12"
-            value={start.slice(0, 7)}
-            onClick={(e) => e.currentTarget.showPicker?.()}
-            onChange={(e) => {
-              if (e.target.value && e.target.validity.valid) when(e.target.value + '-01')
-            }}
-          />
-        </label>
+        <MonthPicker value={start} today={s.today} onChange={when} />
         {level > 0 && (
           <>
             <select

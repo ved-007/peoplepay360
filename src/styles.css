@@ -624,12 +624,7 @@ nav {
   position: relative;
   overflow: hidden;
 }
-.month input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-}
+
 .panel,
 .metric,
 .personcard,

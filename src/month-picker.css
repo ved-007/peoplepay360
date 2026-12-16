@@ -1,0 +1,104 @@
+.period-picker .month {
+  width: 100%;
+  gap: 8px;
+}
+.period-picker .month svg {
+  color: var(--teal);
+}
+.period-picker .month svg:last-child {
+  width: 15px;
+}
+.period-picker .month[aria-expanded='true'] {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px #d2eee8;
+}
+.period-picker .month[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.period-menu {
+  position: fixed;
+  z-index: 10;
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(304px, calc(100vw - 24px));
+  padding: 12px;
+  background: white;
+  border: 1px solid #cbdeda;
+  border-radius: 16px;
+  box-shadow:
+    0 14px 36px #183b3526,
+    0 3px 8px #183b350d;
+}
+.period-year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.period-menu .icon {
+  width: 44px;
+  height: 44px;
+  color: var(--teal);
+}
+.period-menu .period-year select {
+  border-color: transparent;
+  font-weight: 700;
+  font-size: 16px;
+  min-height: 44px;
+}
+.period-months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 12px 0;
+}
+.period-months button,
+.period-today {
+  border: 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+.period-months button {
+  position: relative;
+  font-weight: 550;
+}
+.period-months button:hover,
+.period-today:hover,
+.period-year .icon:hover {
+  background: var(--mint);
+  color: var(--teal);
+}
+.period-months button[aria-pressed='true'] {
+  background: var(--teal);
+  color: white;
+}
+.period-months button[aria-current='date']::after {
+  position: absolute;
+  bottom: 5px;
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.period-menu :focus-visible {
+  outline-offset: 1px;
+  outline-width: 2px;
+}
+.period-today {
+  width: 100%;
+  color: var(--teal);
+  background: #eff8f5;
+}
+@media (max-width: 680px) {
+  .period-picker .month {
+    min-height: 44px;
+    white-space: normal;
+    padding: 6px;
+    gap: 4px;
+  }
+  .period-picker .month svg:last-child {
+    display: none;
+  }
+}

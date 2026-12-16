@@ -2,7 +2,7 @@
 
 A local HR and payroll application for a fictional Indian company. React and TypeScript provide the interface, Express handles requests, and Node's SQLite driver stores records. All five roles use the same server. This build is designed for a hackathon demonstration with synthetic data.
 
-[Deployment guide](DEPLOY.md) · [Five-minute walkthrough](DEMO.md) · [Design decisions](DESIGN.md)
+[Engineering walkthrough and interview guide](EXPLAINER.md) · [Deployment guide](DEPLOY.md) · [Five-minute walkthrough](DEMO.md) · [Design decisions](DESIGN.md)
 
 ## Run locally
 

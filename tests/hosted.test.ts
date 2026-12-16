@@ -23,11 +23,11 @@ test('Hosted entrypoint requires configuration, rejects demo credentials and per
         ADMIN_EMAIL: email,
         ADMIN_PASSWORD: secret,
         PUBLIC_ORIGIN: origin,
-        SMTP_HOST: '',
+        SMTP_HOST: '127.0.0.1',
       },
     })
   assert.equal((await once(start(''), 'exit'))[0], 1)
-  function call(path: string, body?: object, site = origin) {
+  function call(path: string, body?: object, site = origin, cookie = '') {
     return new Promise<{ code: number; cookie: string; text: string }>((resolve, reject) => {
       const req = request(
         {
@@ -35,7 +35,12 @@ test('Hosted entrypoint requires configuration, rejects demo credentials and per
           port: 3685,
           path,
           method: body ? 'POST' : 'GET',
-          headers: { Host: 'app.example.test', Origin: site, 'Content-Type': 'application/json' },
+          headers: {
+            Cookie: cookie,
+            Host: 'app.example.test',
+            Origin: site,
+            'Content-Type': 'application/json',
+          },
         },
         (res) => {
           let text = ''
@@ -49,7 +54,7 @@ test('Hosted entrypoint requires configuration, rejects demo credentials and per
       req.end(body ? JSON.stringify(body) : undefined)
     })
   }
-  for (const secret of [password, randomBytes(20).toString('hex')]) {
+  for (const secret of [password, '']) {
     const child = start(secret)
     try {
       await Promise.race([
@@ -72,6 +77,24 @@ test('Hosted entrypoint requires configuration, rejects demo credentials and per
       const login = await call('/api/login', { email, password })
       assert.equal(login.code, 200)
       assert.match(login.cookie, /Secure/)
+      const cookie = login.cookie.split(';')[0]
+      const data = JSON.parse((await call('/api/state', undefined, origin, cookie)).text)
+      assert.equal(data.users.length, 1)
+      assert.equal(data.mail, 'Local outbox')
+      assert.deepEqual(JSON.parse((await call('/api/config')).text), { demo: false })
+      if (secret !== password) {
+        const next = randomBytes(20).toString('hex')
+        assert.equal(
+          (await call('/api/password', { current: password, next }, origin, cookie)).code,
+          200,
+        )
+        assert.equal((await call('/api/state', undefined, origin, cookie)).code, 401)
+        assert.equal((await call('/api/login', { email, password })).code, 401)
+        assert.equal((await call('/api/login', { email, password: next })).code, 200)
+        for (let n = 0; n < 4; n++)
+          assert.equal((await call('/api/login', { email, password: next })).code, 200)
+        assert.equal((await call('/api/login', { email, password: next })).code, 429)
+      }
     } finally {
       if (child.exitCode === null) {
         const stopped = once(child, 'exit')

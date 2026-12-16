@@ -53,10 +53,11 @@ async function api(path: string, data?: object) {
   if (!res.ok) throw new Error(result.error || 'Request failed.')
   return result
 }
-let demoEnabled = false
+let demoEnabled = false,
+  demoPassword = ''
 function SignIn({ refresh }: { refresh: () => Promise<void> }) {
   const [email, setEmail] = useState(demoEnabled ? 'admin@peoplepay.test' : ''),
-    [password, setPassword] = useState(demoEnabled ? 'PeoplePay360!' : ''),
+    [password, setPassword] = useState(demoEnabled ? demoPassword : ''),
     [visible, show] = useState(false),
     [demo, setDemo] = useState('admin')
   const [busy, setBusy] = useState(false),
@@ -141,7 +142,7 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
                     const v = e.target.value
                     setDemo(v)
                     setEmail(v + '@peoplepay.test')
-                    setPassword('PeoplePay360!')
+                    setPassword(demoPassword)
                     setError('')
                   }}
                 >
@@ -167,6 +168,58 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
         <Coast />
       </div>
     </main>
+  )
+}
+function PasswordForm({ done }: { done: () => void }) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <form
+      className="padding"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        if (data.get('next') !== data.get('confirm'))
+          return setError('The new passwords must match.')
+        setBusy(true)
+        try {
+          await api('password', { current: data.get('current'), next: data.get('next') })
+          done()
+        } catch (err) {
+          setError((err as Error).message)
+          setBusy(false)
+        }
+      }}
+    >
+      <label>
+        Current password
+        <input name="current" type="password" autoComplete="current-password" required />
+      </label>
+      <label>
+        New password (16+ characters)
+        <input
+          name="next"
+          minLength={16}
+          maxLength={128}
+          type="password"
+          autoComplete="new-password"
+          required
+        />
+      </label>
+      <label>
+        Confirm new password
+        <input name="confirm" type="password" autoComplete="new-password" required />
+      </label>
+      <p>Changing your password signs you out on every device.</p>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={busy}>
+        Change password and sign out
+      </button>
+    </form>
   )
 }
 function ClockReadout() {
@@ -365,6 +418,12 @@ function Shell({ logout }: { logout: () => void }) {
                       </a>
                     </>
                   )}
+                  {!demoEnabled && (
+                    <button onClick={() => popup('password')}>
+                      <ShieldCheck />
+                      Change password
+                    </button>
+                  )}
                   <button onClick={logout}>
                     <LogOut /> Sign out
                   </button>
@@ -392,6 +451,11 @@ function Shell({ logout }: { logout: () => void }) {
           <Dashboard key={page} />
         )}
       </main>
+      {panel === 'password' && (
+        <Modal title="Change password" onClose={() => open('')}>
+          <PasswordForm done={() => location.replace('/')} />
+        </Modal>
+      )}
       {panel === 'clock' && (
         <Modal title="Time clock" onClose={() => open('')}>
           <div className="padding">
@@ -443,6 +507,36 @@ function App() {
     [busy, setBusy] = useState(false),
     [toast, show] = useState('')
   const lock = useRef(false)
+  useEffect(() => {
+    if (!s || demoEnabled) return
+    let last = Date.now()
+    let active = false
+    const touch = () => {
+      last = Date.now()
+      active = true
+    }
+    const interval = setInterval(async () => {
+      if (Date.now() - last >= 30 * 60000) {
+        set(null)
+        await api('logout', {}).catch(() => {})
+        return
+      }
+      if (!active) return
+      active = false
+      try {
+        await api('session')
+      } catch {
+        set(null)
+      }
+    }, 30000)
+    window.addEventListener('pointerdown', touch)
+    window.addEventListener('keydown', touch)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('pointerdown', touch)
+      window.removeEventListener('keydown', touch)
+    }
+  }, [s])
   const [route, filter = ''] = hash.slice(1).split('?'),
     [raw, id = ''] = route.split('/'),
     page = (raw || 'dashboard') as Page
@@ -464,6 +558,7 @@ function App() {
     api('config')
       .then((config) => {
         demoEnabled = config.demo
+        demoPassword = config.demoPassword ?? ''
         return refresh()
       })
       .catch(() => set(null))

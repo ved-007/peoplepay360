@@ -804,10 +804,12 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
               {editing &&
                 field(
                   'password',
-                  row ? 'New password (optional)' : 'Password (10+ characters)',
+                  row
+                    ? 'New password (optional)'
+                    : 'Password (' + s.minPasswordLength + '+ characters)',
                   'password',
                   !row,
-                  { minLength: 10, autoComplete: 'new-password' },
+                  { minLength: s.minPasswordLength, autoComplete: 'new-password' },
                 )}
               {active}
               <div className="full checks">

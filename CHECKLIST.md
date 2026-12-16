@@ -27,12 +27,19 @@ Updated 16 December 2026. The first three sections cover the confirmed defects a
 - [x] Keyboard navigation, accessible field names, enlarged text and 375px mobile layouts passed Chrome and automated axe checks for the schedule editor and both pay-run steps. No manual screen-reader session was run. [Test](tests/accessibility.ts)
 - [x] Private GitHub repository and GitHub Actions checks for type checking, production build, tests, browser flows, accessibility and Docker startup. Local data, secrets and attachments are excluded. [Workflow](.github/workflows/checks.yml)
 
+## Private portfolio release
+
+- [x] Hosted sign-in has no demo picker or shared credentials. Password rotation, inactivity expiry, administrator recovery and session revocation are covered by tests.
+- [x] Hosted email stays local even if SMTP settings are present. Tests use a temporary HTTPS reverse proxy and fictional data.
+- [x] Backup and restore drill checks database consistency, local attachments, session clearing and corruption rejection.
+- [ ] Select and authorize a private host, configure TLS, restrict ingress, attach persistent storage and schedule monitored off-host backups. [Operations guide](DEPLOY.md)
+
 ## 4. Optional extensions for real-world use
 
 These are outside the required local demo. Prioritize them according to the intended deployment.
 
-- [ ] Replace shared demo logins with individual onboarding and recovery. Add production session controls and review access to sensitive records.
-- [ ] Add a hosted environment, backups, a restore drill, migrations, monitoring and a durable email queue.
+- [ ] Independently review identity, privileges and sensitive records before considering real staff data.
+- [ ] Plan database migrations and a durable external email queue if the scope changes beyond the private demo.
 - [ ] Add holiday calendars, overnight and split shifts, multiple hourly leave requests on a day, and automatic splitting when contracts change mid-month.
 - [ ] Add audited adjustments and reversals for finalized payroll. Review statutory calculations for the target jurisdiction before using real salaries.
 - [ ] Integrate actual payment and reconciliation services if required. Mark paid currently records a status and date.
@@ -44,4 +51,4 @@ These are outside the required local demo. Prioritize them according to the inte
 - [x] Two-step pay-run creation, duplicate protection, ordered fixed, percentage and formula rules, validation, paid history and printable PDFs.
 - [x] Dashboard filters, charts, department CSV export, local email generation, [setup instructions and roadmap](README.md).
 
-**Verification.** All 26 tests, TypeScript, the production build, formatting checks and both Chrome suites passed. The [priority browser suite](tests/priority-browser.ts) checks CSV reconciliation, duplicate links, draft changes, split salary and leave, role-based attendance, overdue check-outs and mobile layout. Test writes used isolated databases. A separate read-only check reconciled all 136 existing paid slips over six runs against department totals. Email tests used a local SMTP inbox only.
+**Verification.** All 27 tests, TypeScript, the production build and four browser suites passed locally, including the private HTTPS workflow. The [priority browser suite](tests/priority-browser.ts) checks CSV reconciliation, duplicate links, draft changes, split salary and leave, role-based attendance, overdue check-outs and mobile layout. Test writes used isolated databases. An earlier read-only check reconciled all 136 existing paid slips over six runs against department totals. Email tests used a local SMTP inbox only.

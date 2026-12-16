@@ -181,6 +181,7 @@ export type ScopedState = State & {
 export type View = ScopedState & {
   serverTime: number
   me: User
+  minPasswordLength: number
   managerName: string
   version: number
   today: string

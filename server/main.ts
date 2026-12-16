@@ -1,9 +1,9 @@
 import express from 'express'
 import { resolve } from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { z } from 'zod'
-import { Store } from './store.ts'
+import { Store, demoPassword } from './store.ts'
 import { access, command } from './operations.ts'
 import { check, Problem } from './payroll.ts'
 import { mode, send, pdf, outboxPath } from './delivery.ts'
@@ -17,14 +17,14 @@ const port = Number(process.env.PORT || 3600)
 const hosted = process.env.NODE_ENV === 'production'
 const origin = process.env.PUBLIC_ORIGIN
 const password = process.env.ADMIN_PASSWORD || ''
+const initializing = hosted && !existsSync(resolve(process.env.DATA_DIR || 'data', 'hosted.db'))
 if (
   hosted &&
   (!origin ||
     !origin.startsWith('https://') ||
     new URL(origin).origin !== origin ||
     !process.env.DATA_DIR ||
-    !process.env.ADMIN_EMAIL ||
-    password.length < 16 ||
+    (initializing && (!process.env.ADMIN_EMAIL || password.length < 16 || password.length > 128)) ||
     process.argv.includes('--dev'))
 )
   throw new Error(
@@ -37,7 +37,28 @@ const db = new Store(
   now().day,
   hosted ? { email: process.env.ADMIN_EMAIL!, password } : undefined,
 )
+const attempts = new Map<string, number[]>()
+function limited(email: string) {
+  const now = Date.now()
+  for (const [key, times] of attempts) if (times.at(-1)! <= now - 60000) attempts.delete(key)
+  for (const key of ['*', email.toLowerCase()]) {
+    const recent = (attempts.get(key) ?? []).filter((t) => t > now - 60000)
+    if (recent.length >= (key === '*' ? 60 : 8)) return true
+    attempts.set(key, [...recent, now])
+  }
+  return false
+}
 const app = express()
+app.use((_req, res, next) => {
+  if (hosted)
+    res.set({
+      'Strict-Transport-Security': 'max-age=31536000',
+      'Content-Security-Policy':
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+      'Permissions-Policy': 'camera=(),microphone=(),geolocation=()',
+    })
+  next()
+})
 app.disable('x-powered-by')
 app.get('/healthz', (_req, res) => {
   db.version()
@@ -57,7 +78,11 @@ app.use((req, res, next) => {
   })
   next()
 })
-app.get('/api/config', (_req, res) => res.json({ demo: !hosted }))
+app.get('/api/config', (_req, res) =>
+  res
+    .set('Cache-Control', 'no-store')
+    .json(hosted ? { demo: false } : { demo: true, demoPassword }),
+)
 app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
   res.set('Cache-Control', 'no-store')
   try {
@@ -75,6 +100,11 @@ app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
         const { email, password } = z
           .object({ email: z.email().max(180), password: z.string().max(128) })
           .parse(req.body)
+        if (hosted && limited(email))
+          return res
+            .status(429)
+            .set('Retry-After', '60')
+            .json({ error: 'Too many attempts. Try again in one minute.' })
         const secret = db.authenticate(email, password)
         if (!secret)
           return res.status(401).json({
@@ -90,14 +120,35 @@ app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
           .json({ ok: true })
       }
       if (req.path === '/logout') {
-        db.db.prepare('DELETE FROM sessions WHERE token=?').run(token)
-        return res.clearCookie('pp360').json({ ok: true })
+        db.logout(token)
+        return res.clearCookie('pp360', { secure: hosted }).json({ ok: true })
       }
     }
+    if (!token)
+      return req.path === '/state'
+        ? res.json(null)
+        : res.status(401).json({ error: 'Please sign in again.' })
     const s = db.state(),
       u = db.session(token, s)
-    if (!u && req.path === '/state' && !token) return res.json(null)
+
     if (!u) return res.status(401).json({ error: 'Please sign in again.' })
+    if (req.method === 'GET' && req.path === '/session') return res.json({ ok: true })
+    if (hosted && req.method === 'POST' && req.path === '/password') {
+      const { current, next } = z
+        .object({ current: z.string().max(128), next: z.string().min(16).max(128) })
+        .parse(req.body)
+      if (limited(u.email)) return res.status(429).json({ error: 'Try again in one minute.' })
+      check(
+        current !== next && db.verify(u.email, current)?.id === u.id,
+        'Check your existing password and choose a different new one.',
+      )
+      db.transaction(() => {
+        db.setPassword(u.id, next)
+        db.db.prepare('DELETE FROM sessions WHERE user=?').run(u.id)
+        db.log(u.email, 'Password changed', u.id)
+      })
+      return res.clearCookie('pp360', { secure: true }).json({ ok: true })
+    }
     if (req.method === 'GET' && req.path === '/state') {
       const activity =
         rank(u) === 4
@@ -107,6 +158,7 @@ app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
       const managerName = s.employees.find((e) => e.id === manager)?.name || ''
       const payload = JSON.stringify({
         ...access(s, u),
+        minPasswordLength: hosted ? 16 : 10,
         managerName,
         me: u,
         today: day,
@@ -179,6 +231,29 @@ if (process.argv.includes('--dev')) {
   })
   app.use(vite.middlewares)
 } else app.use(express.static('dist'))
-app.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () =>
+app.use(
+  (
+    err: Error & { status?: number },
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    const status = err.status === 413 ? 413 : err.status === 400 ? 400 : 500
+    res
+      .status(status)
+      .json({ error: status === 413 ? 'Request too large.' : 'Request could not be processed.' })
+  },
+)
+const server = app.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () =>
   console.log(hosted ? 'Hosted PeoplePay360 ready' : 'PeoplePay360 at http://127.0.0.1:' + port),
 )
+
+function shutdown() {
+  server.close(() => {
+    db.db.close()
+    process.exit(0)
+  })
+  setTimeout(() => process.exit(1), 30000).unref()
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)
