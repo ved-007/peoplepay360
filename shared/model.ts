@@ -125,7 +125,14 @@ export const scopeSchema = z.object({
 })
 export type Scope = z.infer<typeof scopeSchema>
 export type Key = keyof typeof schemas
-export type RecordOf<K extends Key> = z.infer<(typeof schemas)[K]> & { id: string }
+type Revision<K extends 'schedules' | 'types'> = {
+  until: string
+  value: z.infer<(typeof schemas)[K]>
+}
+export type RecordOf<K extends Key> = z.infer<(typeof schemas)[K]> & { id: string } & (K extends
+    'schedules' | 'types'
+    ? { history?: Revision<K>[] }
+    : {})
 export type Employee = RecordOf<'employees'>
 export type User = RecordOf<'users'>
 export type Schedule = RecordOf<'schedules'>
@@ -223,6 +230,12 @@ export function contractAt(s: State, employee: string, day: string) {
     (c) => c.employee === employee && c.active && c.start <= day && (!c.end || c.end >= day),
   )
 }
+export function patternAt(schedule: Schedule, date: string) {
+  return schedule.history?.find((x) => date < x.until)?.value ?? schedule
+}
+export function policyAt(type: RecordOf<'types'>, date: string) {
+  return type.history?.find((x) => date < x.until)?.value ?? type
+}
 export function shiftFor(s: ScopedState, employee: string, date: string) {
   const schedule =
     s.workPatterns?.find(
@@ -230,9 +243,8 @@ export function shiftFor(s: ScopedState, employee: string, date: string) {
     )?.schedule ||
     contractAt(s, employee, date)?.schedule ||
     s.employees.find((e) => e.id === employee)?.schedule
-  return s.schedules
-    .find((x) => x.id === schedule)
-    ?.days.find((x) => x.day === new Date(date).getUTCDay())
+  const record = s.schedules.find((x) => x.id === schedule)
+  return record && patternAt(record, date).days.find((x) => x.day === new Date(date).getUTCDay())
 }
 export function workedSeconds(
   day: Schedule['days'][number] | undefined,

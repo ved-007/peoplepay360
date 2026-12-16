@@ -1,6 +1,6 @@
 # PeoplePay360 project checklist
 
-Updated 16 December 2026. The first two sections cover the confirmed defects and project requirements. Production extensions are tracked separately.
+Updated 16 December 2026. The first three sections cover the confirmed defects and project requirements. Production extensions are tracked separately.
 
 ## 1. Fix confirmed defects first
 
@@ -20,12 +20,12 @@ Updated 16 December 2026. The first two sections cover the confirmed defects and
 
 ## 3. Strengthen reliability and delivery
 
-- [ ] Extend the existing stale revision tests to two simultaneous signed-in users editing the same record. Regression tests now cover the four defects, mid-month department changes and missing scheduled attendance.
-- [ ] Validate dependent salary rules when renaming, deleting or reordering rules. Flag broken references before a payroll user starts computation.
-- [ ] Keep historical working patterns and leave policies effective by date. Verify that editing a current schedule cannot change older attendance reports.
-- [ ] Test user creation, deactivation, password resets and permissions changes end to end. Check that existing sessions lose access after a role downgrade.
-- [ ] Check keyboard-only workflows, screen-reader labels, larger text, and phone layouts for the schedule editor and pay-run wizard.
-- [ ] Establish a Git baseline and automated type, test, build and browser checks. The repository had no commits at review time. Keep the local database, attachments, generated emails and secrets excluded.
+- [x] Two signed-in users raced to update the same department. One change committed and the stale write was rejected. [Tests](tests/reliability.test.ts)
+- [x] Renaming, deleting, moving or reordering a referenced salary rule fails before saving. [Tests](tests/reliability.test.ts)
+- [x] Schedule and leave edits take effect on the current India calendar date. Tests verify old punches, same-day edits and unpaid leave spanning a change. [Tests](tests/reliability.test.ts)
+- [x] HTTP tests cover user creation, downgrade, password reset, deactivation and immediate session revocation. [Tests](tests/reliability.test.ts)
+- [x] Keyboard navigation, accessible field names, enlarged text and 375px mobile layouts passed Chrome and automated axe checks for the schedule editor and both pay-run steps. No manual screen-reader session was run. [Test](tests/accessibility.ts)
+- [x] Private GitHub repository and GitHub Actions checks for type checking, production build, tests, browser flows, accessibility and Docker startup. Local data, secrets and attachments are excluded. [Workflow](.github/workflows/checks.yml)
 
 ## 4. Optional extensions for real-world use
 
@@ -44,4 +44,4 @@ These are outside the required local demo. Prioritize them according to the inte
 - [x] Two-step pay-run creation, duplicate protection, ordered fixed, percentage and formula rules, validation, paid history and printable PDFs.
 - [x] Dashboard filters, charts, department CSV export, local email generation, [setup instructions and roadmap](README.md).
 
-**Verification.** All 22 tests, TypeScript, the production build, formatting checks and both Chrome suites passed. The [priority browser suite](tests/priority-browser.ts) checks CSV reconciliation, duplicate links, draft changes, split salary and leave, role-based attendance, overdue check-outs and mobile layout. Test writes used isolated databases. A separate read-only check reconciled all 136 existing paid slips over six runs against department totals. Email tests used a local SMTP inbox only.
+**Verification.** All 26 tests, TypeScript, the production build, formatting checks and both Chrome suites passed. The [priority browser suite](tests/priority-browser.ts) checks CSV reconciliation, duplicate links, draft changes, split salary and leave, role-based attendance, overdue check-outs and mobile layout. Test writes used isolated databases. A separate read-only check reconciled all 136 existing paid slips over six runs against department totals. Email tests used a local SMTP inbox only.

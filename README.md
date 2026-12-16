@@ -2,7 +2,7 @@
 
 A local HR and payroll application for a fictional Indian company. React and TypeScript provide the interface, Express handles requests, and Node's SQLite driver stores records. All five roles use the same server. This build is designed for a hackathon demonstration with synthetic data.
 
-[Five-minute walkthrough](DEMO.md) · [Design decisions](DESIGN.md)
+[Deployment guide](DEPLOY.md) · [Five-minute walkthrough](DEMO.md) · [Design decisions](DESIGN.md)
 
 ## Run locally
 
@@ -43,6 +43,7 @@ npm.cmd test
 npm.cmd run build
 npm.cmd run smoke
 npm.cmd run test:priority
+npm.cmd run test:a11y
 npm.cmd run rehearse
 ```
 
@@ -72,7 +73,7 @@ A structure contains rules with distinct sequence numbers and codes. Rules run i
 | EARNINGS | Accumulated basic salary and allowances |
 | DEDUCTIONS, CONTRIBUTIONS | Accumulated employee deductions and employer costs |
 
-Each component is rounded to two decimal places using decimal arithmetic. Configure one Basic, Gross and Net component. Gross must reconcile to earnings, and Net must be last and reconcile to gross less deductions. Employer contributions are disclosed separately. For example, the demo formula `WAGE * UNPAID / EXPECTED` computes the unpaid leave deduction. The sample savings, overtime and meal rules are fictional company policies.
+Each component is rounded to two decimal places using decimal arithmetic. Configure one Basic, Gross and Net component. Gross must reconcile to earnings, and Net must be last and reconcile to gross less deductions. Employer contributions are disclosed separately. For example, the demo formula `WAGE * UNPAID / EXPECTED` computes the unpaid leave deduction. Schedule and leave policy edits take effect from the current calendar date in India. Earlier dates use the last saved version for that day. Edits from before version tracking cannot be reconstructed. The sample savings, overtime and meal rules are fictional company policies.
 
 ## PDF and email
 

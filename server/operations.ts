@@ -11,6 +11,7 @@ import {
   rank,
   schemas,
   shiftFor,
+  policyAt,
   type Key,
   type State,
   type ScopedState,
@@ -196,6 +197,26 @@ export function validateState(s: State) {
   for (const rule of s.rules) {
     exists('structures', rule.structure)
     check(!variables.includes(rule.code), 'This code is a built-in variable.')
+    const refs =
+      rule.method === 'Percentage'
+        ? [rule.base]
+        : rule.method === 'Formula'
+          ? (rule.value.match(/[A-Z][A-Z0-9_]*/g) ?? [])
+          : []
+    for (const ref of refs)
+      check(
+        variables.includes(ref) ||
+          s.rules.some(
+            (prev) =>
+              prev.structure === rule.structure &&
+              prev.sequence < rule.sequence &&
+              prev.code === ref,
+          ),
+        rule.name +
+          ' requires ' +
+          ref +
+          ' earlier in this structure. Update dependent rules first.',
+      )
     if (rule.method !== 'Formula')
       check(/^\d+(\.\d+)?$/.test(rule.value), 'Enter a number for this rule.')
     if (rule.method === 'Percentage')
@@ -211,8 +232,9 @@ export function validateState(s: State) {
   }
 }
 function request(s: State, r: RecordOf<'requests'>) {
-  const t = s.types.find((x) => x.id === r.type && x.active)
-  check(t, 'Choose an active leave type.')
+  const record = s.types.find((x) => x.id === r.type)
+  const t = record && policyAt(record, r.start)
+  check(t?.active, 'Choose an active leave type.')
   check(
     r.start <= r.end && Date.parse(r.end) - Date.parse(r.start) <= 365 * 86400000,
     'Use a valid leave period of up to one year.',
@@ -340,7 +362,8 @@ export function operate(s: State, u: User, cmd: Command, today: string, time: st
     values.allocation = ''
     delete values.charges
     if (key === 'requests') {
-      const t = s.types.find((t) => t.id === values.type)
+      const record = s.types.find((t) => t.id === values.type)
+      const t = record && policyAt(record, String(values.start))
       if (t?.unit === 'Days') values.quantity = 1
       if (t?.approval === 'Automatic') {
         values.status = 'Approved'
@@ -365,6 +388,15 @@ export function operate(s: State, u: User, cmd: Command, today: string, time: st
       'This contract already belongs to a payroll record.',
     )
   const row = { ...schemas[key].parse(values), id: id || uid() }
+  // One version per India calendar date. Never accept client-supplied revision history.
+  if (index >= 0 && (key === 'schedules' || key === 'types')) {
+    const previous = s[key][index]
+    const history = [...(previous.history ?? [])]
+    const current = { until: today, value: schemas[key].parse(previous) }
+    Object.assign(row, {
+      history: history.at(-1)?.until === today ? history : [...history, current],
+    })
+  }
   if (key === 'requests') request(s, row as RecordOf<'requests'>)
   if (key === 'rules') {
     const rule = row as RecordOf<'rules'>

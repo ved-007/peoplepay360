@@ -1,6 +1,8 @@
 import { Decimal } from 'decimal.js'
 import {
   calendar,
+  patternAt,
+  policyAt,
   contractAt,
   duration,
   eligibility,
@@ -147,7 +149,8 @@ function makeSlip(
   check(!issue, e.name + ' — ' + issue)
   const c = contractAt(s, e.id, scope.start)!
   const schedule = s.schedules.find((x) => x.id === c.schedule)!
-  const scheduled = (day: string) => schedule.days.some((x) => x.day === new Date(day).getUTCDay())
+  const scheduled = (day: string) =>
+    patternAt(schedule, day).days.some((x) => x.day === new Date(day).getUTCDay())
   const full = calendar(monthStart(scope.start), monthEnd(scope.start)).filter(scheduled)
   const period = full.filter((d) => d >= scope.start && d <= scope.end)
   check(period.length, 'Choose a period with scheduled working days for ' + e.name)
@@ -164,10 +167,12 @@ function makeSlip(
   let unpaid = new Decimal(0)
   for (const r of leave) {
     const type = s.types.find((t) => t.id === r.type)!
-    if (type.paid) continue
     if (type.unit === 'Days') {
-      unpaid = unpaid.add(period.filter((d) => d >= r.start && d <= r.end).length)
+      unpaid = unpaid.add(
+        period.filter((d) => d >= r.start && d <= r.end && !policyAt(type, d).paid).length,
+      )
     } else {
+      if (policyAt(type, r.start).paid) continue
       const shift = shiftFor(s, e.id, r.start)
       check(
         shift && r.quantity * 60 <= duration(shift),

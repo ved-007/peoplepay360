@@ -4,5 +4,8 @@ data/
 tmp/
 .codex-attachments/
 .env
+.env.*
+*.db*
+*.eml
 *.log
 test-results/

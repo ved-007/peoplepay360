@@ -53,9 +53,10 @@ async function api(path: string, data?: object) {
   if (!res.ok) throw new Error(result.error || 'Request failed.')
   return result
 }
+let demoEnabled = false
 function SignIn({ refresh }: { refresh: () => Promise<void> }) {
-  const [email, setEmail] = useState('admin@peoplepay.test'),
-    [password, setPassword] = useState('PeoplePay360!'),
+  const [email, setEmail] = useState(demoEnabled ? 'admin@peoplepay.test' : ''),
+    [password, setPassword] = useState(demoEnabled ? 'PeoplePay360!' : ''),
     [visible, show] = useState(false),
     [demo, setDemo] = useState('admin')
   const [busy, setBusy] = useState(false),
@@ -118,12 +119,7 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
               {visible ? <EyeOff /> : <Eye />}
             </button>
           </div>
-          {help && (
-            <Hint>
-              Ask your administrator to reset your password in User access. For the demo, select a
-              role below.
-            </Hint>
-          )}
+          {help && <Hint>Ask your administrator to reset your password in User access.</Hint>}
           {error && (
             <p className="error" role="alert">
               {error}
@@ -133,31 +129,35 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
             {busy ? 'Signing in…' : 'Sign in'}
             <ArrowRight />
           </button>
-          <div className="separator">Demo workspace</div>
-          <label className="demo">
-            <UserRound />
-            <select
-              aria-label="Demo account"
-              value={demo}
-              onChange={(e) => {
-                const v = e.target.value
-                setDemo(v)
-                setEmail(v + '@peoplepay.test')
-                setPassword('PeoplePay360!')
-                setError('')
-              }}
-            >
-              <option value="" disabled>
-                Choose a demo account
-              </option>
-              {['admin', 'manager', 'payroll', 'hr', 'employee'].map((x, i) => (
-                <option key={x} value={x}>
-                  {roles[4 - i]}
-                </option>
-              ))}
-            </select>
-            <ChevronDown />
-          </label>
+          {demoEnabled && (
+            <>
+              <div className="separator">Demo workspace</div>
+              <label className="demo">
+                <UserRound />
+                <select
+                  aria-label="Demo account"
+                  value={demo}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setDemo(v)
+                    setEmail(v + '@peoplepay.test')
+                    setPassword('PeoplePay360!')
+                    setError('')
+                  }}
+                >
+                  <option value="" disabled>
+                    Choose a demo account
+                  </option>
+                  {['admin', 'manager', 'payroll', 'hr', 'employee'].map((x, i) => (
+                    <option key={x} value={x}>
+                      {roles[4 - i]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </label>
+            </>
+          )}
         </form>
         <small className="loginfoot">
           <ShieldCheck /> Accounts are managed by your administrator
@@ -461,7 +461,12 @@ function App() {
     return () => clearInterval(timer)
   }, [s])
   useEffect(() => {
-    refresh().catch(() => set(null))
+    api('config')
+      .then((config) => {
+        demoEnabled = config.demo
+        return refresh()
+      })
+      .catch(() => set(null))
     const update = () => {
       setError('')
       setHash(location.hash)

@@ -247,7 +247,7 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
           {!valid && <Hint>Choose an active structure and a period within one month.</Hint>}
         </div>
       ) : (
-        <div className="padding">
+        <div className="padding candidate-list">
           {excluded.length > 0 && (
             <Hint>
               Ineligible selection — {excluded.map((e) => e.name).join(', ')}.

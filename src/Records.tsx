@@ -418,7 +418,7 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
           schedule: defaults.schedule,
         }
       : {}),
-    ...row,
+    ...Object.fromEntries(Object.entries(row ?? {}).filter(([key]) => key !== 'history')),
   }))
   const put = (key: string, value: Fields[string]) => {
     const next = { ...v, [key]: value }
@@ -589,6 +589,11 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
           </div>
         )}
         <fieldset disabled={locked} className="formgrid">
+          {row && editing && (k === 'schedules' || k === 'types') && (
+            <Hint>
+              Changes apply from {format(s.today)}. Earlier dates retain the previous settings.
+            </Hint>
+          )}
           {k === 'employees' && (
             <>
               {field('name', 'Full name')}
@@ -688,6 +693,7 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
                             <label key={t}>
                               {t === 'start' ? 'Start' : 'End'}
                               <input
+                                aria-label={name + ' ' + t}
                                 type="time"
                                 required
                                 value={day[t]}
@@ -698,6 +704,7 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
                           <label>
                             Break (min)
                             <input
+                              aria-label={name + ' break in minutes'}
                               type="number"
                               min="0"
                               required

@@ -14,13 +14,42 @@ function now() {
   return { day: d.slice(0, 10), time: d.slice(11, 16) }
 }
 const port = Number(process.env.PORT || 3600)
+const hosted = process.env.NODE_ENV === 'production'
+const origin = process.env.PUBLIC_ORIGIN
+const password = process.env.ADMIN_PASSWORD || ''
+if (
+  hosted &&
+  (!origin ||
+    !origin.startsWith('https://') ||
+    new URL(origin).origin !== origin ||
+    !process.env.DATA_DIR ||
+    !process.env.ADMIN_EMAIL ||
+    password.length < 16 ||
+    process.argv.includes('--dev'))
+)
+  throw new Error(
+    'Hosted mode requires an HTTPS PUBLIC_ORIGIN, DATA_DIR, ADMIN_EMAIL and ADMIN_PASSWORD of at least 16 characters.',
+  )
 const dir = resolve(process.env.DATA_DIR || 'data')
 mkdirSync(dir, { recursive: true })
-const db = new Store(resolve(dir, 'peoplepay.db'), now().day)
+const db = new Store(
+  resolve(dir, hosted ? 'hosted.db' : 'peoplepay.db'),
+  now().day,
+  hosted ? { email: process.env.ADMIN_EMAIL!, password } : undefined,
+)
 const app = express()
 app.disable('x-powered-by')
+app.get('/healthz', (_req, res) => {
+  db.version()
+  res.json({ ok: true })
+})
 app.use((req, res, next) => {
-  if (!['127.0.0.1', 'localhost'].includes(req.hostname)) return res.sendStatus(403)
+  if (
+    hosted
+      ? req.get('host') !== new URL(origin!).host
+      : !['127.0.0.1', 'localhost'].includes(req.hostname)
+  )
+    return res.sendStatus(403)
   res.set({
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
@@ -28,6 +57,7 @@ app.use((req, res, next) => {
   })
   next()
 })
+app.get('/api/config', (_req, res) => res.json({ demo: !hosted }))
 app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
   res.set('Cache-Control', 'no-store')
   try {
@@ -36,7 +66,9 @@ app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
     if (req.method === 'POST') {
       check(
         req.is('application/json') &&
-          (!req.headers.origin || req.headers.origin === 'http://' + req.get('host')),
+          (hosted
+            ? req.headers.origin === origin
+            : !req.headers.origin || req.headers.origin === 'http://' + req.get('host')),
         'Use the local application to submit changes.',
       )
       if (req.path === '/login') {
@@ -49,7 +81,12 @@ app.use('/api', express.json({ limit: '64kb' }), async (req, res) => {
             error: 'Check your work email and password or ask your administrator about access.',
           })
         return res
-          .cookie('pp360', secret, { httpOnly: true, sameSite: 'strict', maxAge: 28800000 })
+          .cookie('pp360', secret, {
+            httpOnly: true,
+            secure: hosted,
+            sameSite: 'strict',
+            maxAge: 28800000,
+          })
           .json({ ok: true })
       }
       if (req.path === '/logout') {
@@ -142,4 +179,6 @@ if (process.argv.includes('--dev')) {
   })
   app.use(vite.middlewares)
 } else app.use(express.static('dist'))
-app.listen(port, '127.0.0.1', () => console.log('PeoplePay360 at http://127.0.0.1:' + port))
+app.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () =>
+  console.log(hosted ? 'Hosted PeoplePay360 ready' : 'PeoplePay360 at http://127.0.0.1:' + port),
+)

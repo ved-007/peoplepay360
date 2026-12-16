@@ -8,7 +8,7 @@ import { z } from 'zod'
 
 export class Store {
   db: DatabaseSync
-  constructor(path: string, today: string) {
+  constructor(path: string, today: string, bootstrap?: { email: string; password: string }) {
     this.db = new DatabaseSync(path)
     this.db.exec(`PRAGMA journal_mode=WAL;
      PRAGMA busy_timeout=3000;
@@ -19,10 +19,22 @@ export class Store {
     if (!this.version())
       this.transaction(() => {
         const s = seed(today)
+        if (bootstrap) {
+          const email = z.email().toLowerCase().parse(bootstrap.email)
+          const admin = s.users[0]
+          admin.email = email
+          s.users = [admin]
+          s.employees[0].email = email
+          validateState(s)
+          this.db.exec('PRAGMA user_version=1')
+        }
         this.persist(s)
-        for (const user of s.users) this.setPassword(user.id, 'PeoplePay360!')
+        for (const user of s.users)
+          this.setPassword(user.id, bootstrap?.password ?? 'PeoplePay360!')
         this.log('System', 'Demo created', 'PeoplePay360')
       })
+    if (bootstrap && this.db.prepare('PRAGMA user_version').get()?.user_version !== 1)
+      throw new Error('Hosted mode cannot use an existing demo database.')
   }
   transaction<T>(fn: () => T) {
     this.db.exec('BEGIN IMMEDIATE')
