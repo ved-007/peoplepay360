@@ -166,8 +166,8 @@ textarea {
 .rail-active > .rail-item .lucide {
   color: var(--glow);
 }
-.rail-active > .rail-item[aria-current='page'] {
-  border-inline-start-color: #acdb93;
+.rail-links a[aria-current='page'] {
+  font-weight: 700;
 }
 .workspace-nav :focus-visible {
   outline-color: var(--glow);
@@ -195,9 +195,6 @@ textarea {
 .rail-children a[aria-current='page'] {
   color: #fff;
   background: #2b483e;
-}
-.rail-children a[aria-current='page'] {
-  box-shadow: inset 2px 0 #b9e7a2;
 }
 .rail-status {
   margin-top: auto;
