@@ -5,6 +5,14 @@ import {
   Eye,
   EyeOff,
   ChevronDown,
+  ChevronRight,
+  LayoutDashboard,
+  UsersRound,
+  FileText,
+  CalendarClock,
+  CalendarDays,
+  Wallet,
+  ChartNoAxesColumn,
   Clock3,
   Menu,
   Bell,
@@ -17,6 +25,7 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import './styles.css'
+import './workspace.css'
 import { roles, rank, format, schemas, type View } from '../shared/model'
 import {
   AppContext,
@@ -81,6 +90,7 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
       <section className="loginleft">
         <Brand />
         <form className="signin" onSubmit={submit}>
+          <span className="eyebrow">WORKSPACE SIGN IN</span>
           <h1>Welcome back</h1>
           <p>Sign in to your HR and payroll workspace.</p>
           <label>
@@ -164,8 +174,44 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
           <ShieldCheck /> Accounts are managed by your administrator
         </small>
       </section>
-      <div className="art">
+      <div className="art login-art" aria-hidden="true">
         <Coast />
+        <div className="art-content">
+          <p className="art-tag">
+            <span /> PEOPLE OPERATIONS
+          </p>
+          <h2>
+            From first day
+            <br /> to payday.
+          </h2>
+          <p>Employee records, attendance, and payroll in one workspace.</p>
+          <div className="art-slip">
+            <span className="art-icon">
+              <Wallet size={20} />
+            </span>
+            <div>
+              <strong>Payroll review</strong>
+              <small>Illustrative workflow</small>
+            </div>
+            <span className="art-check">
+              <Check size={17} />
+            </span>
+            <div className="art-pipeline">
+              <span>
+                <i /> Prepare
+              </span>
+              <span>
+                <i /> Review
+              </span>
+              <span>
+                <i /> Finalize
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="art-index">
+          HR / PAYROLL <span /> PEOPLEPAY360
+        </div>
       </div>
     </main>
   )
@@ -183,7 +229,10 @@ function PasswordForm({ done }: { done: () => void }) {
           return setError('The new passwords must match.')
         setBusy(true)
         try {
-          await api('password', { current: data.get('current'), next: data.get('next') })
+          await api('password', {
+            current: data.get('current'),
+            next: data.get('next'),
+          })
           done()
         } catch (err) {
           setError((err as Error).message)
@@ -235,7 +284,9 @@ function ClockReadout() {
   const running = punch?.in && !punch.out
   const { elapsed, worked } = clockTotals(s, punch, india.slice(11, 19))
   const seconds =
-    running && punch.openedAt ? Math.max(0, Math.floor((time - punch.openedAt) / 1000)) : elapsed
+    running && punch.openedAt
+      ? Math.max(0, Math.floor((time - punch.openedAt) / 1000))
+      : elapsed
   return (
     <div className="clockreadout">
       <div>
@@ -254,38 +305,71 @@ function Shell({ logout }: { logout: () => void }) {
   const { s, page, level, busy, act, error, id, clear } = useApp()
   const [menu, setMenu] = useState(''),
     [mobile, toggle] = useState(false)
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 900px)').matches)
+  const [navGroup, setNavGroup] = useState('')
   const [panel, open] = useState('')
+  const drawer = useRef<HTMLDialogElement>(null)
   const self = s.employees.find((e) => e.id === s.me.employee)!
   const punch = s.attendance.find((a) => a.employee === self.id && a.date === s.today)
   const clocked = !!punch?.in && !punch.out
-  const groups: [string, Page[]][] = [
-    ['Dashboard', ['dashboard']],
+  const groups: [string, Page[], typeof LayoutDashboard][] = [
+    ['Dashboard', ['dashboard'], LayoutDashboard],
     ...(level
       ? ([
-          ['Employees', ['employees', 'departments', 'schedules']],
-          ['Contracts', ['contracts']],
-        ] as [string, Page[]][])
+          ['Employees', ['employees', 'departments', 'schedules'], UsersRound],
+          ['Contracts', ['contracts'], FileText],
+        ] as [string, Page[], typeof LayoutDashboard][])
       : []),
-    ['Attendance', ['attendance']],
+    ['Attendance', ['attendance'], CalendarClock],
     [
       'Time off',
-      level ? ['leave', 'requests', 'allocations', 'types'] : ['leave', 'requests', 'allocations'],
+      level
+        ? ['leave', 'requests', 'allocations', 'types']
+        : ['leave', 'requests', 'allocations'],
+      CalendarDays,
     ],
     ...(level >= 2
-      ? ([['Payroll', ['runs', 'slips', 'structures', 'rules']]] as [string, Page[]][])
+      ? ([['Payroll', ['runs', 'slips', 'structures', 'rules'], Wallet]] as [
+          string,
+          Page[],
+          typeof LayoutDashboard,
+        ][])
       : []),
-    ...(level ? ([['Reports', ['reports']]] as [string, Page[]][]) : []),
+    ...(level
+      ? ([['Reports', ['reports'], ChartNoAxesColumn]] as [
+          string,
+          Page[],
+          typeof LayoutDashboard,
+        ][])
+      : []),
   ]
+  const section = groups.find(([, pages]) => pages.includes(page))?.[0]
   const shut = () => {
     setMenu('')
     toggle(false)
+    drawer.current?.close()
   }
   useEffect(() => {
+    const query = matchMedia('(max-width: 900px)')
+    const resize = () => {
+      setNarrow(query.matches)
+      shut()
+    }
+    query.addEventListener('change', resize)
+    return () => query.removeEventListener('change', resize)
+  }, [])
+  useEffect(() => {
+    if (!narrow || !mobile) return
+    const d = drawer.current
+    if (d && !d.open) d.showModal()
+    return () => d?.close()
+  }, [narrow, mobile])
+  useEffect(() => {
     const click = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest('header')) shut()
+      if (!(e.target instanceof Element) || !e.target.closest('.workbar')) setMenu('')
     }
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') shut()
+      if (e.key === 'Escape') setMenu('')
     }
     document.addEventListener('click', click)
     document.addEventListener('keydown', key)
@@ -296,6 +380,7 @@ function Shell({ logout }: { logout: () => void }) {
   }, [])
   useEffect(() => {
     shut()
+    setNavGroup('')
     open('')
   }, [page, id])
   function popup(p: string) {
@@ -307,8 +392,83 @@ function Shell({ logout }: { logout: () => void }) {
     groups.some(([, pages]) => pages.includes(page)) ||
     (page === 'employees' && !level && id === self.id) ||
     (level === 4 && ['history', 'users'].includes(page))
-  return (
+  const nav = (
     <>
+      <div className="rail-brand">
+        <a href={link('dashboard')} onClick={shut} aria-label="PeoplePay360 dashboard">
+          <Brand />
+        </a>
+        {narrow && (
+          <button
+            type="button"
+            className="icon rail-close"
+            aria-label="Close navigation"
+            onClick={shut}
+          >
+            <X />
+          </button>
+        )}
+      </div>
+      <p className="rail-heading">Workspace</p>
+      <nav className="rail-links" aria-label="Workspace navigation">
+        {groups.map(([name, items, Icon]) => {
+          const active = items.includes(page)
+          const expanded = navGroup === name
+          return (
+            <div className={'rail-group' + (active ? ' rail-active' : '')} key={name}>
+              {items.length === 1 ? (
+                <a
+                  href={link(items[0])}
+                  className="rail-item"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={shut}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{name}</span>
+                </a>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="rail-item"
+                    aria-expanded={expanded}
+                    onClick={() => setNavGroup(expanded ? '' : name)}
+                  >
+                    <Icon aria-hidden="true" />
+                    <span>{name}</span>
+                    <ChevronDown className="rail-chevron" aria-hidden="true" />
+                  </button>
+                  {expanded && (
+                    <div className="rail-children">
+                      {items.map((item) => (
+                        <a
+                          key={item}
+                          href={link(item)}
+                          aria-current={item === page ? 'page' : undefined}
+                          onClick={shut}
+                        >
+                          {names[item]}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )
+        })}
+      </nav>
+      <div className="rail-status">
+        <ShieldCheck aria-hidden="true" />
+        <div>
+          <strong>{demoEnabled ? 'Demo workspace' : 'Private workspace'}</strong>
+          <span>{roles[level]}</span>
+        </div>
+      </div>
+    </>
+  )
+  return (
+    <div className="workspace">
       <a
         className="skip"
         href="#content"
@@ -319,57 +479,50 @@ function Shell({ logout }: { logout: () => void }) {
       >
         Skip to content
       </a>
-      <header>
-        <div className="bar">
-          <button
-            className="icon mobile"
-            aria-label="Navigation"
-            aria-expanded={mobile}
-            onClick={() => toggle(!mobile)}
-          >
-            {mobile ? <X /> : <Menu />}
-          </button>
-          <a href="#dashboard" onClick={shut}>
-            <Brand />
-          </a>
-          <nav className={mobile ? 'expanded' : ''}>
-            {groups.map(([name, items]) => {
-              const active = items.includes(page)
-              return (
-                <div className={'navgroup ' + (active ? 'selected' : '')} key={name}>
-                  {items.length === 1 ? (
-                    <a href={link(items[0])} onClick={shut}>
-                      {name}
-                    </a>
-                  ) : (
-                    <>
-                      <button
-                        aria-expanded={menu === name}
-                        onClick={() => setMenu(menu === name ? '' : name)}
-                      >
-                        {name}
-                        <ChevronDown size={14} />
-                      </button>
-                      {menu === name && (
-                        <div className="pop">
-                          {items.map((p) => (
-                            <a
-                              onClick={shut}
-                              className={p === page ? 'current' : ''}
-                              key={p}
-                              href={link(p)}
-                            >
-                              {names[p]}
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )
-            })}
-          </nav>
+      {narrow ? (
+        <dialog
+          className="nav-drawer"
+          aria-label="Workspace navigation"
+          id="workspace-navigation"
+          ref={drawer}
+          onCancel={(e) => {
+            e.preventDefault()
+            shut()
+          }}
+          onClick={(e) => {
+            if (e.target === drawer.current) shut()
+          }}
+        >
+          <div className="workspace-nav">{nav}</div>
+        </dialog>
+      ) : (
+        <aside className="workspace-nav" id="workspace-navigation">
+          {nav}
+        </aside>
+      )}
+      <div className="workspace-body">
+        <header className="workbar">
+          <div className="work-where">
+            <button
+              type="button"
+              className="icon nav-toggle"
+              aria-label="Navigation"
+              aria-expanded={mobile}
+              aria-controls="workspace-navigation"
+              onClick={() => toggle(true)}
+            >
+              <Menu />
+            </button>
+            <div className="crumbs">
+              <span>
+                {section && page !== 'dashboard' && section !== names[page]
+                  ? section
+                  : 'Workspace'}
+              </span>
+              <ChevronRight aria-hidden="true" />
+              <strong>{names[page] || 'Workspace'}</strong>
+            </div>
+          </div>
           <div className="utility">
             <button
               className={clocked ? 'clock clocked' : 'clock'}
@@ -399,6 +552,7 @@ function Shell({ logout }: { logout: () => void }) {
                 }}
               >
                 <Avatar name={self.name} />
+                <span className="account-name">{self.name}</span>
                 <ChevronDown size={15} />
               </button>
               {menu === 'account' && (
@@ -431,26 +585,26 @@ function Shell({ logout }: { logout: () => void }) {
               )}
             </div>
           </div>
-        </div>
-      </header>
-      <main id="content" tabIndex={-1} className="canvas">
-        {error && !id && !panel && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        {!allowed ? (
-          <Hint>
-            This page is unavailable for your role. <a href="#dashboard">Open dashboard</a>
-          </Hint>
-        ) : page in schemas || page === 'history' ? (
-          <Records key={page} />
-        ) : page === 'runs' || page === 'slips' ? (
-          <Payroll key={page} />
-        ) : (
-          <Dashboard key={page} />
-        )}
-      </main>
+        </header>
+        <main id="content" tabIndex={-1} className="canvas">
+          {error && !id && !panel && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {!allowed ? (
+            <Hint>
+              This page is unavailable for your role. <a href="#dashboard">Open dashboard</a>
+            </Hint>
+          ) : page in schemas || page === 'history' ? (
+            <Records key={page} />
+          ) : page === 'runs' || page === 'slips' ? (
+            <Payroll key={page} />
+          ) : (
+            <Dashboard key={page} />
+          )}
+        </main>
+      </div>
       {panel === 'password' && (
         <Modal title="Change password" onClose={() => open('')}>
           <PasswordForm done={() => location.replace('/')} />
@@ -497,7 +651,7 @@ function Shell({ logout }: { logout: () => void }) {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   )
 }
 function App() {
@@ -548,7 +702,9 @@ function App() {
   useEffect(() => {
     if (!s) return
     const timer = setInterval(() => {
-      const date = new Date(Date.now() + serverOffset + 330 * 60000).toISOString().slice(0, 10)
+      const date = new Date(Date.now() + serverOffset + 330 * 60000)
+        .toISOString()
+        .slice(0, 10)
       if (date !== s.today && !lock.current && !document.querySelector('form'))
         refresh().catch(() => set(null))
     }, 1000)
@@ -591,7 +747,11 @@ function App() {
     setBusy(true)
     setError('')
     try {
-      const { id } = await api('action', { action, ...opts, version: s.version })
+      const { id } = await api('action', {
+        action,
+        ...opts,
+        version: s.version,
+      })
       await refresh()
       show(message)
       return id

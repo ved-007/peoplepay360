@@ -1,5 +1,16 @@
 import { useState } from 'react'
-import { Plus, ArrowLeft, Printer, Send, ChevronRight, Calculator } from 'lucide-react'
+import {
+  Plus,
+  ArrowLeft,
+  Printer,
+  Send,
+  ChevronRight,
+  Calculator,
+  Check,
+  FileText,
+  LockKeyhole,
+  Wallet,
+} from 'lucide-react'
 import {
   format,
   monthEnd,
@@ -42,14 +53,25 @@ export function Payroll() {
     .filter(({ r, p }) => match(r.name + ' ' + p.name + ' ' + p.department))
   return (
     <>
-      <Title title={mode ? 'Pay runs' : 'Payslips'}>
+      <Title
+        title={mode ? 'Pay runs' : 'Payslips'}
+        sub={
+          mode
+            ? 'Prepare a payroll batch, review calculated amounts, and record payment.'
+            : 'Find an employee’s salary breakdown, review warnings, and open their payslip.'
+        }
+      >
         <button className="primary" onClick={() => go('runs', 'new')}>
           <Plus />
           New pay run
         </button>
       </Title>
-      <div className="toolbar">
-        <SearchBox value={q} set={set} placeholder={mode ? 'Search pay runs' : 'Search payslips'} />
+      <div className="toolbar payroll-filters">
+        <SearchBox
+          value={q}
+          set={set}
+          placeholder={mode ? 'Search pay runs' : 'Search payslips'}
+        />
         <select value={status} aria-label="Status" onChange={(e) => filter(e.target.value)}>
           <option value="">All statuses</option>
           {['Draft', 'Computed', 'Validated', 'Paid'].map((st) => (
@@ -78,6 +100,8 @@ export function Payroll() {
               r.slips.filter((p) => p.warnings.length).length,
               <Badge>{r.status}</Badge>,
             ])}
+            empty="No pay runs match. Try a different status or search."
+
             open={(i) => go('runs', runs[i].id)}
           />
         ) : (
@@ -100,6 +124,7 @@ export function Payroll() {
               p.warnings.join(', ') || '—',
               <Badge>{r.status}</Badge>,
             ])}
+            empty="No payslips match. Try a different status or search."
             open={(i) => go('slips', slips[i].p.id)}
           />
         )}
@@ -146,7 +171,11 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
   const excluded = s.employees.filter((e) => picked.includes(e.id) && issueFor(e))
   const removed = previous.filter((id) => !picked.includes(id))
   const candidates = s.employees
-    .map((e) => ({ e, c: contractAt(s, e.id, scope.start), issue: issueFor(e) }))
+    .map((e) => ({
+      e,
+      c: contractAt(s, e.id, scope.start),
+      issue: issueFor(e),
+    }))
     .filter(
       (x) =>
         (picked.includes(x.e.id) ||
@@ -160,11 +189,22 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
   const every = eligible.length > 0 && eligible.every((x) => picked.includes(x))
   return (
     <Modal title={original ? 'Edit pay run' : 'New pay run'} wide={step} onClose={cancel}>
-      <div className="steps">
-        <strong>1. Payroll scope</strong>
-        <ChevronRight />
-        <strong className={step ? '' : 'muted'}>2. Select employees</strong>
-      </div>
+      <ol className="wizard-progress" aria-label="Pay run setup">
+        <li aria-current={step ? undefined : 'step'} className={step ? 'done' : ''}>
+          <span>{step ? <Check aria-hidden="true" /> : '1'}</span>
+          <div>
+            <strong>Payroll scope</strong>
+            <small>Period and salary rules</small>
+          </div>
+        </li>
+        <li aria-current={step ? 'step' : undefined}>
+          <span>2</span>
+          <div>
+            <strong>Select employees</strong>
+            <small>Review eligibility</small>
+          </div>
+        </li>
+      </ol>
       {!step ? (
         <div className="formgrid">
           {original && (
@@ -253,7 +293,9 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
               Ineligible selection — {excluded.map((e) => e.name).join(', ')}.
               {level >= 3 ? (
                 <button
-                  onClick={() => choose(picked.filter((id) => !excluded.some((e) => e.id === id)))}
+                  onClick={() =>
+                    choose(picked.filter((id) => !excluded.some((e) => e.id === id)))
+                  }
                 >
                   Deselect ineligible
                 </button>
@@ -300,7 +342,9 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
                 checked={picked.includes(e.id)}
                 onChange={() =>
                   choose(
-                    picked.includes(e.id) ? picked.filter((x) => x !== e.id) : [...picked, e.id],
+                    picked.includes(e.id)
+                      ? picked.filter((x) => x !== e.id)
+                      : [...picked, e.id],
                   )
                 }
               />,
@@ -340,7 +384,9 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
               const id = await act(
                 original ? 'editRun' : 'createRun',
                 { id: original?.id, data: { ...scope, employees: picked } },
-                original ? 'Draft saved. Compute again to review amounts.' : 'Pay run created',
+                original
+                  ? 'Draft saved. Compute again to review amounts.'
+                  : 'Pay run created',
               )
               if (id) {
                 if (back) back()
@@ -360,6 +406,40 @@ function Wizard({ original, back }: { original?: Run; back?: () => void }) {
     </Modal>
   )
 }
+const phases = [
+  { name: 'Draft', label: 'Prepare', icon: FileText, detail: 'Select people and scope' },
+  {
+    name: 'Computed',
+    label: 'Compute',
+    icon: Calculator,
+    detail: 'Review figures and warnings',
+  },
+  { name: 'Validated', label: 'Validate', icon: LockKeyhole, detail: 'Amounts are locked' },
+  { name: 'Paid', label: 'Record payment', icon: Wallet, detail: 'Payment date is recorded' },
+] as const
+
+function RunProgress({ status }: { status: Run['status'] }) {
+  const current = phases.findIndex((phase) => phase.name === status)
+  return (
+    <ol className="run-progress" aria-label="Pay run progress">
+      {phases.map(({ name, label, icon: Icon, detail }, i) => (
+        <li
+          key={name}
+          aria-current={i === current ? 'step' : undefined}
+          className={i < current ? 'done' : ''}
+        >
+          <span>
+            {i < current ? <Check aria-hidden="true" /> : <Icon aria-hidden="true" />}
+          </span>
+          <div>
+            <strong>{label}</strong>
+            <small>{detail}</small>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
 function Processing({ r }: { r: Run }) {
   const { s, level, busy, act, close } = useApp()
   const locked = ['Paid', 'Validated'].includes(r.status)
@@ -372,10 +452,14 @@ function Processing({ r }: { r: Run }) {
   return (
     <Modal title={r.name + ' pay run'} wide>
       <div className="padding">
-        <div className="row">
+        <div className="run-overview">
+          <div>
+            <small>{r.status === 'Draft' ? 'Not calculated yet' : 'Total net salary'}</small>
+            <h2>{r.status === 'Draft' ? 'Ready to compute' : total(r)}</h2>
+          </div>
           <Badge>{r.status}</Badge>
-          <h2>{total(r)}</h2>
         </div>
+        <RunProgress status={r.status} />
         <Info
           pairs={[
             ['Period', period(r)],
@@ -434,7 +518,9 @@ function Processing({ r }: { r: Run }) {
         {mail && pending.length > 0 && (
           <Hint>
             {s.mail === 'SMTP'
-              ? 'Email the payslip PDFs to ' + pending.length + ' employee addresses via SMTP?'
+              ? 'Email the payslip PDFs to ' +
+                pending.length +
+                ' employee addresses via SMTP?'
               : 'Local outbox mode. Create ' +
                 pending.length +
                 ' separate email files with PDF attachments. No messages will leave this device.'}{' '}
@@ -457,8 +543,8 @@ function Processing({ r }: { r: Run }) {
         )}
         {!locked && r.slips.some((p) => p.warnings.length) && (
           <Hint>
-            Review warnings before validation. Missing bank details must be fixed. Recompute after
-            editing records.
+            Review warnings before validation. Missing bank details must be fixed. Recompute
+            after editing records.
           </Hint>
         )}
         <h3>Payslips</h3>
@@ -489,6 +575,15 @@ function Payslip({ r, p }: { r: Run; p: Slip }) {
             {r.name} pay run
           </a>
           <Badge>{r.status}</Badge>
+        </div>
+        <div className="run-overview">
+          <div>
+            <small>Take-home pay</small>
+            <h2>{r.status === 'Draft' ? 'Not calculated yet' : money(p.net)}</h2>
+          </div>
+          <span className="slip-mark">
+            <Wallet aria-hidden="true" />
+          </span>
         </div>
         <Info
           pairs={[
@@ -523,7 +618,9 @@ function Payslip({ r, p }: { r: Run; p: Slip }) {
             danger
             disabled={busy}
             onClick={async () => {
-              if (await act('removeSlip', { id: r.id, data: { slip: p.id } }, 'Payslip removed'))
+              if (
+                await act('removeSlip', { id: r.id, data: { slip: p.id } }, 'Payslip removed')
+              )
                 go('runs', r.id)
             }}
           />
@@ -535,7 +632,12 @@ function Payslip({ r, p }: { r: Run; p: Slip }) {
           </a>
         )}
         {r.status !== 'Draft' && (
-          <a className="button primary" target="_blank" rel="noopener" href={'/api/pdf?id=' + p.id}>
+          <a
+            className="button primary"
+            target="_blank"
+            rel="noopener"
+            href={'/api/pdf?id=' + p.id}
+          >
             <Printer />
             Print payslip
           </a>

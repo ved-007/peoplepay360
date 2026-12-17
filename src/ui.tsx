@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, Search, X, ChevronLeft } from 'lucide-react'
+import { ChevronRight, Search, X, ChevronLeft, Inbox } from 'lucide-react'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { type View, type Key, type Employee } from '../shared/model'
@@ -58,7 +58,8 @@ export const AppContext = createContext<{
   close: () => void
 }>(null!)
 export const useApp = () => useContext(AppContext)
-export const money = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+export const money = (n: number) =>
+  '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
 export const link = (page: Page, id = '', filter = '') =>
   '#' + page + (id ? '/' + id : '') + (filter ? '?' + filter : '')
 export const go = (...args: Parameters<typeof link>) => {
@@ -99,9 +100,15 @@ export function Person({ e, detail }: { e: Employee; detail?: string }) {
   )
 }
 export function Badge({ children }: { children: string }) {
-  const theme = ['Active', 'Present', 'Approved', 'Paid', 'Running', 'Sent', 'Checked in'].includes(
-    children,
-  )
+  const theme = [
+    'Active',
+    'Present',
+    'Approved',
+    'Paid',
+    'Running',
+    'Sent',
+    'Checked in',
+  ].includes(children)
     ? 'mint'
     : ['Pending', 'Late', 'Computed', 'Missing check-out', 'Expiring'].includes(children)
       ? 'apricot'
@@ -245,7 +252,9 @@ export function Table({
           <thead>
             <tr>
               {headers.map((h) => (
-                <th key={h}>{h}</th>
+                <th scope="col" key={h}>
+                  {h}
+                </th>
               ))}
               {open && <th aria-label="Open" />}
             </tr>
@@ -259,7 +268,13 @@ export function Table({
               >
                 {cells.map((cell, i) => (
                   <td key={i}>
-                    {i === 0 && open ? <button className="plain cell">{cell}</button> : cell}
+                    {i === 0 && open ? (
+                      <button type="button" className="plain cell">
+                        {cell}
+                      </button>
+                    ) : (
+                      cell
+                    )}
                   </td>
                 ))}
                 {open && (
@@ -271,7 +286,14 @@ export function Table({
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className="empty">{empty}</p>}
+        {!rows.length && (
+          <p className="empty table-empty">
+            <span>
+              <Inbox aria-hidden="true" />
+            </span>
+            {empty}
+          </p>
+        )}
       </div>
       {rows.length > limit && (
         <div className="pager">

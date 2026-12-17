@@ -42,6 +42,23 @@ try {
   await page.getByLabel('Work email').focus()
   await press('Enter')
   await page.locator('header').waitFor()
+  const nav = page.getByRole('button', { name: 'Navigation', exact: true })
+  await nav.focus()
+  await press('Enter')
+  const drawer = page.getByRole('dialog', { name: 'Workspace navigation' })
+  await drawer.waitFor()
+  await scan('workspace-navigation')
+  await press('Escape')
+  await drawer.waitFor({ state: 'hidden' })
+  assert.ok(await nav.evaluate((el) => document.activeElement === el))
+  await press('Enter')
+  await drawer.getByRole('button', { name: 'Payroll', exact: true }).click()
+  await drawer.getByRole('link', { name: 'Pay runs', exact: true }).click()
+  await drawer.waitFor({ state: 'hidden' })
+  await page.getByRole('heading', { name: 'Pay runs', exact: true }).waitFor()
+  await nav.click()
+  await drawer.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await drawer.waitFor({ state: 'hidden' })
   const period = page.getByRole('button', { name: /Reporting period/ })
   const original = await period.innerText()
   const salary = await page.locator('.salary b').innerText()
@@ -72,7 +89,8 @@ try {
   assert.equal(await page.locator('.salary b').innerText(), salary)
   await page.setViewportSize({ width: 375, height: 812 })
   await page.addStyleTag({
-    content: 'html{font-size:21px} input,select,button,label,option{font-size:20px!important}',
+    content:
+      'html{font-size:21px} input,select,button,label,option{font-size:20px!important}',
   })
   await page.goto(url + '#schedules/new')
   const start = dialog.getByLabel('Monday start')
@@ -94,7 +112,8 @@ try {
   await scan('wizard')
   assert.equal(await dialog.getByRole('combobox').count(), 3)
   for (let i = 0; i < 30; i++) {
-    if (await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Continue')) break
+    if (await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Continue'))
+      break
     await press('Tab')
   }
   await press('Enter')

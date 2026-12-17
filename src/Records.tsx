@@ -40,6 +40,20 @@ import {
   useApp,
 } from './ui'
 
+const descriptions: Record<Key, string> = {
+  employees: 'Find people and open their employment, attendance, and leave records.',
+  departments: 'Organize people and payroll reports by team.',
+  contracts: 'Maintain employment terms, salary structures, and contract history.',
+  schedules: 'Set working days, hours, and breaks used for attendance and pay.',
+  attendance: 'Review daily punches, worked hours, and attendance exceptions.',
+  requests: 'Track time off from submission through approval.',
+  allocations: 'Review leave allowances, balances, and validity dates.',
+  types: 'Set the units, approval process, and payroll treatment for time off.',
+  structures: 'Group salary rules for different types of employment.',
+  rules: 'Define the earnings, deductions, and totals calculated in each pay run.',
+  users: 'Manage login access and workspace roles.',
+}
+
 export function Records() {
   const { s, page, id, filter, level } = useApp()
   const [q, search] = useState(''),
@@ -75,7 +89,15 @@ export function Records() {
     schedules: ['Name', 'Type', 'Days / week', 'Hours / week', 'Status'],
     attendance: ['Employee', 'Date', 'Check in', 'Check out', 'Hours', 'Overtime', 'Status'],
     requests: ['Employee', 'Type', 'Start', 'End', 'Duration', 'Status'],
-    allocations: ['Employee', 'Type', 'Allocated', 'Taken', 'Remaining', 'Valid until', 'Status'],
+    allocations: [
+      'Employee',
+      'Type',
+      'Allocated',
+      'Taken',
+      'Remaining',
+      'Valid until',
+      'Status',
+    ],
     types: ['Type', 'Unit', 'Allocation', 'Approval', 'Payroll', 'Status'],
     structures: ['Name', 'Rules', 'Employees', 'Status'],
     rules: ['Rule', 'Code', 'Category', 'Structure', 'Sequence', 'Method'],
@@ -114,7 +136,10 @@ export function Records() {
       break
     case 'departments':
       s.departments.forEach((r) =>
-        add(r.id, [r.name, s.employees.filter((e) => e.department === r.id && e.active).length]),
+        add(r.id, [
+          r.name,
+          s.employees.filter((e) => e.department === r.id && e.active).length,
+        ]),
       )
       break
     case 'contracts':
@@ -240,7 +265,14 @@ export function Records() {
         .filter((r) => !filter || r.structure === filter)
         .sort((a, b) => a.sequence - b.sequence)
         .forEach((r) =>
-          add(r.id, [r.name, r.code, r.category, structure(r.structure), r.sequence, r.method]),
+          add(r.id, [
+            r.name,
+            r.code,
+            r.category,
+            structure(r.structure),
+            r.sequence,
+            r.method,
+          ]),
         )
   }
   const filters =
@@ -266,10 +298,12 @@ export function Records() {
       <Title
         title={names[k]}
         sub={
-          caption && (
+          caption ? (
             <>
-              {caption} <a href={link(k)}>Clear filter</a>
+              <strong>{caption}</strong> · <a href={link(k)}>Clear filter</a>
             </>
+          ) : (
+            descriptions[k]
           )
         }
       >
@@ -288,11 +322,13 @@ export function Records() {
           </button>
         )}
       </Title>
-      <div className="toolbar">
+      <div className="toolbar records-toolbar">
         <SearchBox
           value={q}
           set={search}
-          placeholder={'Search ' + (k === 'attendance' ? 'employees' : names[k].toLowerCase())}
+          placeholder={
+            'Search ' + (k === 'attendance' ? 'employees' : names[k].toLowerCase())
+          }
         />
         {filters.length > 0 && (
           <select
@@ -345,10 +381,10 @@ export function Records() {
                   <Avatar name={e.name} />
                   <ArrowUpRight />
                 </span>
-                <h3>{e.name}</h3>
-                <p>{e.position}</p>
-                <span className="row">
-                  {dep(e.department)}
+                <span className="card-name">{e.name}</span>
+                <span className="card-position">{e.position}</span>
+                <span className="row card-meta">
+                  <span>{dep(e.department)}</span>
                   <Badge>{active(e)}</Badge>
                 </span>
               </button>
@@ -357,7 +393,11 @@ export function Records() {
         </div>
       ) : (
         <section className="panel">
-          <Table headers={cols[k]} rows={rows.map((r) => r.cells)} open={(i) => open(rows[i].id)} />
+          <Table
+            headers={cols[k]}
+            rows={rows.map((r) => r.cells)}
+            open={(i) => open(rows[i].id)}
+          />
         </section>
       )}
       {id && (row || (id === 'new' && (can || k === 'requests'))) && (
@@ -392,7 +432,12 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
     schedule: s.schedules[0]?.id || '',
     structure: k === 'rules' && filter ? filter : s.structures[0]?.id || '',
     start: s.today,
-    end: k === 'contracts' ? '' : k === 'allocations' ? monthEnd(monthStart(s.today, 11)) : s.today,
+    end:
+      k === 'contracts'
+        ? ''
+        : k === 'allocations'
+          ? monthEnd(monthStart(s.today, 11))
+          : s.today,
     date: s.today,
     type: k === 'schedules' ? 'Standard' : s.types[0]?.id || '',
     days: s.schedules[0]?.days || [],
@@ -485,7 +530,11 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
       .map((x) => [x.id, x.name])
   const tick = (key: string, label: string) => (
     <label className="tick">
-      <input type="checkbox" checked={!!v[key]} onChange={(e) => put(key, e.target.checked)} />
+      <input
+        type="checkbox"
+        checked={!!v[key]}
+        onChange={(e) => put(key, e.target.checked)}
+      />
       {label}
     </label>
   )
@@ -527,7 +576,9 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
   const related = (key: Key, label: string) => (
     <a key={key} href={link(key, '', row!.id)}>
       {label}{' '}
-      <strong>{s[key].filter((x) => 'employee' in x && x.employee === row?.id).length}</strong>
+      <strong>
+        {s[key].filter((x) => 'employee' in x && x.employee === row?.id).length}
+      </strong>
       <ChevronRight />
     </a>
   )
@@ -546,7 +597,11 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
       await act(
         action,
         { key: k, id: row?.id },
-        action === 'delete' ? 'Record removed' : action === 'approve' ? 'Approved' : 'Refused',
+        action === 'delete'
+          ? 'Record removed'
+          : action === 'approve'
+            ? 'Approved'
+            : 'Refused',
       )
     )
       close()
@@ -591,7 +646,8 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
         <fieldset disabled={locked} className="formgrid">
           {row && editing && (k === 'schedules' || k === 'types') && (
             <Hint>
-              Changes apply from {format(s.today)}. Earlier dates retain the previous settings.
+              Changes apply from {format(s.today)}. Earlier dates retain the previous
+              settings.
             </Hint>
           )}
           {k === 'employees' && (
@@ -681,7 +737,10 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
                               'days',
                               day
                                 ? days.filter((d) => d !== day)
-                                : [...days, { day: index, start: '09:00', end: '18:00', rest: 60 }],
+                                : [
+                                    ...days,
+                                    { day: index, start: '09:00', end: '18:00', rest: 60 },
+                                  ],
                             )
                           }
                         />
@@ -792,8 +851,9 @@ function Editor({ k, row, can }: { k: Key; row?: RecordOf<Key>; can: boolean }) 
               )}
               {v.method === 'Percentage' && field('base', 'Base code')}
               <Hint>
-                Use earlier rule codes or WAGE, MONTHLY, DAYS, EXPECTED, HOURS, OVERTIME, UNPAID,
-                EARNINGS, DEDUCTIONS and CONTRIBUTIONS. Formulas support + − * / and parentheses.
+                Use earlier rule codes or WAGE, MONTHLY, DAYS, EXPECTED, HOURS, OVERTIME,
+                UNPAID, EARNINGS, DEDUCTIONS and CONTRIBUTIONS. Formulas support + − * / and
+                parentheses.
               </Hint>
             </>
           )}

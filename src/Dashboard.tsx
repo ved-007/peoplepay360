@@ -11,6 +11,8 @@ import {
   TriangleAlert,
   Clock3,
   CalendarCheck,
+  SlidersHorizontal,
+  CircleCheck,
   Download,
   ArrowDownRight,
 } from 'lucide-react'
@@ -42,7 +44,10 @@ function Trend({ values, months }: { values: number[]; months: string[] }) {
     step =
       Math.ceil(high / 4 / 10 ** Math.max(0, Math.floor(Math.log10(high)) - 1)) *
       10 ** Math.max(0, Math.floor(Math.log10(high)) - 1)
-  const points = values.map((v, i) => ({ x: i * 100, y: 168 - (160 * v) / (step * 4) }))
+  const points = values.map((v, i) => ({
+    x: i * 100,
+    y: 168 - (160 * v) / (step * 4),
+  }))
   const path = points.reduce(
     (d, p, i) =>
       !i
@@ -79,7 +84,11 @@ function Trend({ values, months }: { values: number[]; months: string[] }) {
     { scope: ref, dependencies: [path], revertOnUpdate: true },
   )
   const tick = (v: number) =>
-    v >= 100000 ? '₹' + round(v / 100000) + 'L' : v >= 1000 ? '₹' + round(v / 1000) + 'k' : money(v)
+    v >= 100000
+      ? '₹' + round(v / 100000) + 'L'
+      : v >= 1000
+        ? '₹' + round(v / 1000) + 'k'
+        : money(v)
   return (
     <div className="trend" ref={ref}>
       {[0, 1, 2, 3, 4].map((n) => (
@@ -148,7 +157,10 @@ export function Alerts({
 }) {
   const { s, level } = useApp()
   const people = ids || s.employees.map((e) => e.id)
-  const period = { start: start || monthStart(s.today), end: end || monthEnd(s.today) }
+  const period = {
+    start: start || monthStart(s.today),
+    end: end || monthEnd(s.today),
+  }
   const alerts: [string, string][] = []
   const { overdue, expected, covered } =
     report ?? attendanceReport(s, s.today, { ...period, kind: '', department: '' })
@@ -158,9 +170,15 @@ export function Alerts({
       link('attendance', overdue[0].id),
     ])
   if (expected > covered)
-    alerts.push([expected - covered + ' scheduled shifts without records', link('attendance')])
+    alerts.push([
+      expected - covered + ' scheduled shifts without records',
+      link('attendance'),
+    ])
   const requests = s.requests.filter(
-    (r) => people.includes(r.employee) && r.status === 'Pending' && (!start || overlaps(period, r)),
+    (r) =>
+      people.includes(r.employee) &&
+      r.status === 'Pending' &&
+      (!start || overlaps(period, r)),
   )
   if (requests.length)
     alerts.push([requests.length + ' time off requests pending', link('requests')])
@@ -218,7 +236,9 @@ export function Alerts({
           </a>
         ))
       ) : (
-        <p>No pending reviews for this selection.</p>
+        <p className="clear-state">
+          <CircleCheck aria-hidden="true" /> No pending reviews for this selection.
+        </p>
       )}
     </div>
   )
@@ -271,7 +291,8 @@ export function Dashboard() {
   const days = sum(
     requests
       .filter(
-        (r) => r.status === 'Approved' && s.types.find((t) => t.id === r.type)?.unit === 'Days',
+        (r) =>
+          r.status === 'Approved' && s.types.find((t) => t.id === r.type)?.unit === 'Days',
       )
       .map((r) => leaveQty(s, r, start, end)),
   )
@@ -344,30 +365,19 @@ export function Dashboard() {
                   ? 'HR dashboard'
                   : 'Welcome, ' + self.name.split(' ')[0]
         }
+
+        sub={
+          reports
+            ? 'Compare departments and export a month of results.'
+            : leave
+              ? 'See requested time off, approvals, and remaining balances.'
+              : pay
+                ? 'Track payments, attendance, and exceptions for the selected month.'
+                : level
+                  ? 'Review your people, attendance, and time off in one place.'
+                  : 'Review your own attendance and time off for the selected month.'
+        }
       >
-        <MonthPicker value={start} today={s.today} onChange={when} />
-        {level > 0 && (
-          <>
-            <select
-              aria-label="Department"
-              value={department}
-              onChange={(e) => dep(e.target.value)}
-            >
-              <option value="">All departments</option>
-              {s.departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            <select aria-label="Employee type" value={kind} onChange={(e) => type(e.target.value)}>
-              <option value="">All types</option>
-              {kinds.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </>
-        )}
         {reports ? (
           <button className="primary" onClick={exportReport}>
             <Download />
@@ -380,9 +390,51 @@ export function Dashboard() {
           </a>
         )}
       </Title>
+      <div className="scope-bar" role="group" aria-label="Reporting filters">
+        <div className="scope-caption">
+          <SlidersHorizontal aria-hidden="true" />
+          <strong>Report scope</strong>
+        </div>
+        <div className="scope-fields">
+          <MonthPicker value={start} today={s.today} onChange={when} />
+          {level > 0 && (
+            <>
+              <select
+                aria-label="Department"
+                value={department}
+                onChange={(e) => dep(e.target.value)}
+              >
+                <option value="">All departments</option>
+                {s.departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Employee type"
+                value={kind}
+                onChange={(e) => type(e.target.value)}
+              >
+                <option value="">All types</option>
+                {kinds.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="snapshot-head">
+        <h2>At a glance</h2>
+        <span>{monthName(start)}</span>
+      </div>
       <div className="metrics">
         <div className="salary">
           <Coast />
+          <div className="metric-mark">
+            <Wallet aria-hidden="true" />
+          </div>
           <div>
             <span>
               {pay ? 'Net salary paid' : level ? 'Active employees' : 'Annual leave left'}
@@ -428,7 +480,12 @@ export function Dashboard() {
             pay ? money(averagePerEmployee(paid)) : health,
             pay ? 'Per paid employee' : present + late + ' completed entries',
           ],
-          [<Palmtree />, 'Approved time off', days + ' days', pending.length + ' pending requests'],
+          [
+            <Palmtree />,
+            'Approved time off',
+            days + ' days',
+            pending.length + ' pending requests',
+          ],
         ].map(([icon, label, value, note], i) => (
           <div className="metric" key={i}>
             <div>
@@ -546,7 +603,8 @@ export function Dashboard() {
                   <div>
                     <i
                       style={{
-                        width: (groups[0].value ? (100 * g.value) / groups[0].value : 0) + '%',
+                        width:
+                          (groups[0].value ? (100 * g.value) / groups[0].value : 0) + '%',
                       }}
                     />
                   </div>
@@ -588,7 +646,9 @@ export function Dashboard() {
               return [
                 t.name,
                 sum(
-                  req.filter((r) => r.status === 'Approved').map((r) => leaveQty(s, r, start, end)),
+                  req
+                    .filter((r) => r.status === 'Approved')
+                    .map((r) => leaveQty(s, r, start, end)),
                 ) +
                   ' ' +
                   t.unit.toLowerCase(),
@@ -604,8 +664,13 @@ export function Dashboard() {
             })}
           />
         </section>
-        <section className="panel chart">
-          <h2>Needs attention</h2>
+        <section className="panel chart attention-card">
+          <div className="row">
+            <h2>Needs attention</h2>
+            <span className="queue-icon">
+              <TriangleAlert aria-hidden="true" />
+            </span>
+          </div>
           <Alerts ids={ids} start={start} end={end} report={report} matches={match} />
         </section>
         {pay && (

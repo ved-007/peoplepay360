@@ -226,7 +226,7 @@ try {
     (await state()).attendance.some((a) => a.employee === 'e4' && a.date === initial.today && a.in),
   )
   await click('Navigation')
-  await page.getByRole('link', { name: 'Attendance' }).click()
+  await dialog.getByRole('link', { name: 'Attendance', exact: true }).click()
   await page.getByRole('heading', { name: 'Attendance' }).waitFor()
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375)
   await cue(299, 'End of timed scenarios')
