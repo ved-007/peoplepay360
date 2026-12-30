@@ -1,7 +1,8 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { once } from 'node:events'
 import { monthStart, plus, type View } from '../shared/model.ts'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -12,8 +13,7 @@ async function cue(seconds: number, description: string) {
   await pause(Math.max(0, seconds * 1000 - performance.now() + started))
   console.log(((performance.now() - started) / 1000).toFixed(1) + ' s  ' + description)
 }
-mkdirSync('tmp', { recursive: true })
-const dir = mkdtempSync('tmp/browser-')
+const dir = testDirectory('browser')
 const port = rehearsal ? '3680' : '3678',
   url = 'http://127.0.0.1:' + port
 const child = spawn(process.execPath, ['server/main.ts'], {

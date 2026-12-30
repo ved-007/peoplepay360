@@ -6,7 +6,7 @@ import { punchInfo, policyAt } from '../shared/model.ts'
 import { createRun, processRun } from '../server/payroll.ts'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 
 test('Changing referenced salary rules rolls back, including deletion and reordering', (t) => {
   const db = new Store(':memory:', '2026-12-16')
@@ -97,11 +97,10 @@ test('Historical punches and payroll use effective schedules and leave policy on
   assert.equal(run.slips[0].unpaid, 1)
 })
 test('Concurrent HTTP writes and administrator access lifecycle', async (t) => {
-  mkdirSync('tmp', { recursive: true })
   const child = spawn(process.execPath, ['server/main.ts'], {
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, DATA_DIR: mkdtempSync('tmp/access-'), PORT: '3683', SMTP_HOST: '' },
+    env: { ...process.env, DATA_DIR: testDirectory('access'), PORT: '3683', SMTP_HOST: '' },
   })
   t.after(() => {
     child.kill()

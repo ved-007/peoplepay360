@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, appendFileSync } from 'node:fs'
+import { readFileSync, appendFileSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { randomBytes } from 'node:crypto'
 import { Store } from '../server/store.ts'
 import { send, mode } from '../server/delivery.ts'
 
 test('Live backup and isolated restore preserve payroll and email, invalidate sessions and reject corruption', async (t) => {
-  mkdirSync('tmp', { recursive: true })
-  const root = mkdtempSync('tmp/recovery-')
+  const root = testDirectory('recovery')
   const cfg = { email: 'owner@example.test', password: randomBytes(20).toString('hex') }
   const db = new Store(root + '/hosted.db', '2026-12-16', cfg)
   t.after(() => db.db.close())

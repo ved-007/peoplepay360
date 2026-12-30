@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { randomBytes } from 'node:crypto'
 import { pack, unpack } from '../server/snapshot.ts'
 import { Store } from '../server/store.ts'
 
 test('Serverless snapshots preserve committed WAL data and outbox across cold starts', (t) => {
-  mkdirSync('tmp', { recursive: true })
-  const dir = mkdtempSync('tmp/cloud-')
+  const dir = testDirectory('cloud')
   const db = new Store(dir + '/hosted.db', '2026-12-16', {
     email: 'demo@example.test',
     password: randomBytes(24).toString('hex'),

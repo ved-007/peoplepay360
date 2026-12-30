@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { resolve } from 'node:path'
 import { Store } from '../server/store.ts'
 import { send, mode, outboxPath } from '../server/delivery.ts'
@@ -10,8 +11,7 @@ import { balance } from '../shared/model.ts'
 const date = '2026-12-15'
 test('two PDF messages, no external delivery, duplicate protection and durable snapshots', async () => {
   assert.equal(mode, 'Local outbox', 'Run the local tests with SMTP_HOST unset')
-  mkdirSync('tmp', { recursive: true })
-  const dir = mkdtempSync('tmp/mail-'),
+  const dir = testDirectory('mail'),
     path = resolve(dir, 'test.db')
   const db = new Store(path, date)
   const admin = db.state().users[0]

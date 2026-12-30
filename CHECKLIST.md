@@ -35,7 +35,7 @@ Updated 16 December 2026. The first three sections cover the confirmed defects a
 - [x] Deploy the private portfolio on Vercel Hobby with HTTPS and Vercel Authentication on all deployments. Anonymous production and deployment requests redirect to sign-in.
 - [x] Persist the fictional SQLite workspace and local-only outbox in a private Blob store. Verified stale write rejection, login across requests, dashboard data, PDF download and logout on the live site.
 - [x] Schedule a daily 03:15 UTC backup to seven rotating private objects outside the function filesystem. Triggered the protected backup route manually and verified the restored copy. The authenticated health endpoint reports backup age. The first unattended invocation remains to be observed.
-- [x] Configure a separate daily anonymous perimeter check in GitHub Actions. [Operations guide](DEPLOY.md)
+- [x] Configure a separate daily anonymous perimeter check in GitHub Actions.
 
 ## 4. Optional extensions for real-world use
 

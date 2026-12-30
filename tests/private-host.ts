@@ -4,7 +4,7 @@ import { request } from 'node:http'
 import { once } from 'node:events'
 import { generate } from 'selfsigned'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
 
@@ -24,7 +24,6 @@ const proxy = createServer({ cert: cert.cert, key: cert.private }, (req, res) =>
   })
   req.pipe(upstream)
 })
-mkdirSync('tmp', { recursive: true })
 const email = 'owner@example.test'
 const secret = () => randomBytes(24).toString('hex')
 const password = secret(),
@@ -36,7 +35,7 @@ const child = spawn(process.execPath, ['server/main.ts'], {
     ...process.env,
     NODE_ENV: 'production',
     PORT: '3690',
-    DATA_DIR: mkdtempSync('tmp/private-'),
+    DATA_DIR: testDirectory('private'),
     ADMIN_EMAIL: email,
     ADMIN_PASSWORD: password,
     PUBLIC_ORIGIN: origin,

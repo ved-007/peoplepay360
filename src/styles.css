@@ -435,45 +435,11 @@ nav {
   height: 100%;
   gap: clamp(12px, 1.73vw, 32px);
 }
-.navgroup,
 .account {
   position: relative;
   display: flex;
   align-items: center;
   height: 100%;
-}
-.navgroup > a,
-.navgroup > button {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  gap: 4px;
-  background: none;
-  color: #455c60;
-  font-size: 14px;
-  letter-spacing: -0.2px;
-  font-weight: 550;
-}
-.navgroup svg {
-  width: 14px;
-  height: 14px;
-}
-.navgroup.selected:after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  height: 3px;
-  background: var(--teal);
-  width: 100%;
-  border-radius: 3px 3px 0 0;
-}
-.navgroup.selected > *:first-child,
-.navgroup > *:first-child:hover {
-  color: var(--teal);
-  font-weight: 700;
 }
 .utility {
   margin-left: auto;
@@ -1354,25 +1320,6 @@ dialog :is(button, input, select, textarea) {
     overflow: auto;
     max-height: 80dvh;
     padding: 12px;
-  }
-  .navgroup {
-    display: block;
-    height: auto;
-  }
-  .navgroup > a,
-  .navgroup > button {
-    justify-content: space-between;
-    padding: 13px;
-    width: 100%;
-  }
-  .navgroup.selected:after {
-    display: none;
-  }
-  .navgroup .pop {
-    position: static;
-    box-shadow: none;
-    padding: 0 15px;
-    border: none;
   }
   .clock span {
     display: inline;

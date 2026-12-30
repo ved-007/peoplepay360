@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { request } from 'node:http'
 test('Hosted entrypoint requires configuration, rejects demo credentials and persists its own administrator', async () => {
-  mkdirSync('tmp', { recursive: true })
-  const dir = mkdtempSync('tmp/hosted-')
+  const dir = testDirectory('hosted')
   const email = 'owner@example.test',
     password = randomBytes(20).toString('hex')
   const origin = 'https://app.example.test'

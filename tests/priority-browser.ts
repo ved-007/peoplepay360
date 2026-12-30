@@ -1,12 +1,12 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { testDirectory } from './test-directory.ts'
 import { once } from 'node:events'
 import { calendar, monthStart, monthEnd, plus, type View } from '../shared/model.ts'
 
-mkdirSync('tmp', { recursive: true })
-const dir = mkdtempSync('tmp/priority-')
+const dir = testDirectory('priority')
 const base = 'http://127.0.0.1:3681'
 const child = spawn(process.execPath, ['server/main.ts'], {
   windowsHide: true,

@@ -84,6 +84,7 @@ export function formula(source: string, env: Map<string, Decimal>): Decimal {
 export function calculate(rules: Rule[], inputs: Record<string, number | Decimal>) {
   const env = new Map(variables.map((k) => [k, new Decimal(inputs[k] ?? 0)]))
   const lines: Line[] = []
+  // Later rules can use earlier results, so sequence matters.
   const ordered = rules.slice().sort((a, b) => a.sequence - b.sequence)
   for (const rule of ordered) {
     const { name, category, code, value, method, base } = rule
@@ -104,6 +105,7 @@ export function calculate(rules: Rule[], inputs: Record<string, number | Decimal
       amount.isFinite() && amount.abs().lt(1e10) && !amount.isNegative(),
       'Invalid or negative amount for ' + name,
     )
+    // Save the rounded amount for later rules and update its category total.
     env.set(code, amount)
     const bucket = {
       Basic: 'EARNINGS',
@@ -122,6 +124,7 @@ export function calculate(rules: Rule[], inputs: Record<string, number | Decimal
       expression: method === 'Percentage' ? value + '% of ' + base : value,
     })
   }
+  // Check that gross and take-home pay match earnings and deductions.
   for (const cat of ['Basic', 'Gross', 'Net'])
     check(
       lines.filter((x) => x.category === cat).length === 1,
@@ -151,12 +154,14 @@ function makeSlip(
   const schedule = s.schedules.find((x) => x.id === c.schedule)!
   const scheduled = (day: string) =>
     patternAt(schedule, day).days.some((x) => x.day === new Date(day).getUTCDay())
+  // Count scheduled workdays in the whole month and in the selected pay period.
   const full = calendar(monthStart(scope.start), monthEnd(scope.start)).filter(scheduled)
   const period = full.filter((d) => d >= scope.start && d <= scope.end)
   check(period.length, 'Choose a period with scheduled working days for ' + e.name)
   const punches = s.attendance.filter(
     (a) => a.employee === e.id && a.date >= scope.start && a.date <= scope.end,
   )
+  // Use completed attendance entries to total days, hours, and overtime.
   const closed = punches.filter((x) => x.out)
   const hours = round(closed.reduce((n, x) => n + punchInfo(s, x).hours, 0))
   const overtime = round(closed.reduce((n, x) => n + punchInfo(s, x).overtime, 0))
@@ -164,6 +169,7 @@ function makeSlip(
   const leave = s.requests.filter(
     (r) => r.employee === e.id && r.status === 'Approved' && overlaps(r, scope),
   )
+  // Count approved unpaid leave in workdays, including partial days for hourly leave.
   let unpaid = new Decimal(0)
   for (const r of leave) {
     const type = s.types.find((t) => t.id === r.type)!
@@ -181,6 +187,7 @@ function makeSlip(
       unpaid = unpaid.add(new Decimal(r.quantity).mul(60).div(duration(shift)))
     }
   }
+  // Prorate monthly wage by the share of scheduled workdays in the pay period.
   const wage = new Decimal(c.wage).mul(period.length).div(full.length).toDecimalPlaces(2).toNumber()
   const warnings: string[] = []
   if (!e.bank) warnings.push('Missing bank details')
@@ -188,6 +195,7 @@ function makeSlip(
   if (!days) warnings.push('No completed attendance')
   if (s.requests.some((r) => r.employee === e.id && overlaps(r, scope) && r.status === 'Pending'))
     warnings.push('Pending leave')
+  // Drafts show inputs and warnings. Computing applies the salary rules.
   const result = compute
     ? calculate(
         s.rules.filter((r) => r.structure === scope.structure),
@@ -283,6 +291,7 @@ export function processRun(s: State, run: Run, action: string, when: string) {
     check(e, 'Missing employee')
     return makeSlip(s, run, e, true, run.id, p.id)
   })
+  // Recalculate before approval to check that reviewed payslips are still current.
   if (action === 'validate') {
     check(run.status === 'Computed', 'Compute the run first.')
     check(

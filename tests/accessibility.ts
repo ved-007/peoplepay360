@@ -3,12 +3,11 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync } from 'node:fs'
-mkdirSync('tmp', { recursive: true })
+import { testDirectory } from './test-directory.ts'
 const child = spawn(process.execPath, ['server/main.ts'], {
   windowsHide: true,
   stdio: ['ignore', 'pipe', 'inherit'],
-  env: { ...process.env, PORT: '3684', DATA_DIR: mkdtempSync('tmp/a11y-'), SMTP_HOST: '' },
+  env: { ...process.env, PORT: '3684', DATA_DIR: testDirectory('a11y'), SMTP_HOST: '' },
 })
 await once(child.stdout, 'data')
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
